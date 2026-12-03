@@ -12,7 +12,8 @@
 
 	let { children, data }: { children: any; data: LayoutData } = $props();
 
-	const isLogin = $derived($page.url.pathname === '/login');
+	// Standalone pages without the app chrome: sign-in and the OAuth consent screen.
+	const isLogin = $derived($page.url.pathname === '/login' || $page.url.pathname.startsWith('/oauth/'));
 	const themeColor = $derived(getPreset(data.brandPreset).themeColor);
 
 	// Escape "</" so admin CSS can't close the style tag and inject markup.

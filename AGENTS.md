@@ -108,3 +108,19 @@ Use `pb.collection(...).getList(page, PER_PAGE, { sort, filter })` (not `getFull
 - `locals.authEnabled` (boolean) is set by the hook and available to all layouts and pages
 - The PDF endpoint lives at `src/routes/api/invoice/[id]/pdf/+server.ts`; PDF rendering itself is shared via `htmlToPdf()`
 - `SmtpSettings` type is defined in `$lib/mail.server.ts`, not in `$lib/types.ts` — this is intentional because it is server-only
+- **CSRF:** SvelteKit's built-in origin check is off (`csrf.trustedOrigins: ['*']` in `svelte.config.js`) because it can't exempt one path. `hooks.server.ts` applies the same rule via `isForbiddenCrossSiteForm()` from `$lib/security.server.ts`. Only add a path to `CROSS_SITE_FORM_PATHS` if it authenticates without cookies (today: `/oauth/token`)
+
+## MCP server and OAuth (AI assistants)
+
+- `/mcp` is a Streamable HTTP MCP endpoint (`@modelcontextprotocol/server` v2, stateless). Clients authenticate with OAuth bearer tokens issued by Yield's own authorization server in `$lib/oauth.server.ts`
+- `/mcp`, `/oauth/token` and `/oauth/register` skip the cookie login (`usesTokenAuth` in `hooks.server.ts`) and check their own credentials. The consent page `/oauth/authorize` deliberately stays behind the login
+- Tokens, codes and client secrets are stored only as SHA-256 hashes (`hashSecret`). Never store or log the raw values
+- Scopes: `yield:read` (always granted) and `yield:write` (if "Allow changes" was ticked). `createYieldMcpServer()` in `$lib/mcp.server.ts` registers write tools only for `yield:write`. Add new write tools after the `if (!canWrite) return server;` line, never before it
+- Wrap tool bodies in `run()`. Throw `InvoiceOpError` for messages the assistant should see. PocketBase validation errors pass through `pbErrorMessage`, and anything else is logged via `pushServerError` and reported generically
+- Invoice business rules (create/edit/payment/status/email/delete) live in `$lib/invoices.server.ts` and are shared by the form actions and the MCP tools. Change the rule there, not in a route or a tool
+- Look-ups by name or number and read models for tools live in `$lib/mcp-data.server.ts`
+- The consent page's form redirects to the connecting app, which CSP `form-action 'self'` would block. Its `load` sets `locals.formActionSource`, and the hook adds that source to the response's CSP. The form must stay a plain (non-`use:enhance`) POST
+- `oauth_clients` and `oauth_grants` are defined in both `pb_schema.json` and `pb_migrations/1792300000_create_oauth_collections.js`
+
+### Testing multi-collection server logic
+`src/lib/__tests__/fake-pb.ts` is an in-memory PocketBase stand-in. It evaluates real filter strings (built with the SDK's `pb.filter`), sorts, paginates, expands relations and back-relations (`x_via_y`), enforces unique fields and throws 404s. Use it instead of hand-rolled mocks when code touches several collections. Use `fake.fail('collection', 'method')` for error paths, and register new relation/unique fields in its `RELATIONS`/`UNIQUE` maps.

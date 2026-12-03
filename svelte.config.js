@@ -4,6 +4,11 @@ import adapter from '@sveltejs/adapter-node';
 const config = {
 	kit: {
 		adapter: adapter(),
+		// The built-in CSRF origin check can't exempt a single path, and the OAuth
+		// token endpoint must accept form posts from servers with no Origin header.
+		// hooks.server.ts runs the same check itself, with that one exemption
+		// (see isForbiddenCrossSiteForm in src/lib/security.server.ts).
+		csrf: { trustedOrigins: ['*'] },
 		// SvelteKit adds nonces/hashes for its own inline scripts; the theme boot
 		// script in app.html carries %sveltekit.nonce%. Styles stay 'unsafe-inline'
 		// because components use style attributes and admins can add custom CSS.

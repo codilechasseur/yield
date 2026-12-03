@@ -215,6 +215,50 @@ export interface Backup {
 	modified: string; // ISO date string
 }
 
+/** An app registered through OAuth dynamic client registration, e.g. Claude connecting over MCP. */
+export interface OAuthClient {
+	id: string;
+	client_name: string;
+	redirect_uris: string[];
+	/** SHA-256 (hex) of the client secret; empty for public clients, which rely on PKCE alone. */
+	secret_hash: string;
+	created: string;
+	updated: string;
+}
+
+/** One approved connection: the token pair an OAuth client holds for the MCP endpoint. */
+export interface OAuthGrant {
+	id: string;
+	client: string;
+	expand?: { client?: OAuthClient };
+	/** Space-separated scopes, e.g. "yield:read yield:write". */
+	scope: string;
+	/** The RFC 8707 resource the tokens are bound to (the /mcp URL). */
+	resource: string;
+	/** SHA-256 (hex) of the current access token — tokens themselves are never stored. */
+	access_hash: string;
+	/** Unix seconds. */
+	access_expires_at: number;
+	refresh_hash: string;
+	/** Unix seconds. */
+	refresh_expires_at: number;
+	/** Unix seconds; refreshed at most every few minutes. */
+	last_used_at: number;
+	created: string;
+	updated: string;
+}
+
+/** A connected assistant as listed in System Settings (no token material). */
+export interface ConnectedApp {
+	id: string;
+	name: string;
+	canWrite: boolean;
+	/** ISO date the connection was approved. */
+	connected: string;
+	/** ISO date of the last MCP request, or null if never used. */
+	lastUsed: string | null;
+}
+
 export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'expired';
 
 export interface Estimate {

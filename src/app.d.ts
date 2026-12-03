@@ -8,6 +8,11 @@ declare global {
 		interface Locals {
 			authed: boolean;
 			authEnabled: boolean;
+			/**
+			 * Set by the OAuth consent page: the CSP source of the validated redirect
+			 * URI, which hooks.server.ts adds to that response's form-action.
+			 */
+			formActionSource?: string | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

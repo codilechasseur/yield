@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
 import { env } from '$env/dynamic/private';
-import type { InvoiceStatus, Backup } from '$lib/types.js';
+import type { InvoiceStatus, Backup, ConnectedApp } from '$lib/types.js';
 import { getSmtpSettings } from '$lib/mail.server.js';
 import type { SmtpSettings } from '$lib/mail.server.js';
 import { advanceCounter } from '$lib/numbering.server.js';
@@ -17,8 +17,9 @@ import {
 } from '$lib/auth.server.js';
 import { pushServerError } from '$lib/server-error-log.server.js';
 import { getPb, pbUrl } from '$lib/pb.server.js';
+import { listConnectedApps, mcpResourceUrl, revokeAllConnectedApps, revokeConnectedApp } from '$lib/oauth.server.js';
 
-export async function load() {
+export async function load({ url }) {
 	const pb = await getPb();
 	const smtp = await getSmtpSettings(pb);
 	const hasPassword = Boolean(smtp?.app_password_hash);
@@ -47,7 +48,18 @@ export async function load() {
 		}
 	}
 
-	return { smtp, hasPassword, clientCount, backups, backupsError, backupsMissingCreds };
+	const connectedApps = await listConnectedApps(pb).catch(() => [] as ConnectedApp[]);
+
+	return {
+		smtp,
+		hasPassword,
+		clientCount,
+		backups,
+		backupsError,
+		backupsMissingCreds,
+		mcpUrl: mcpResourceUrl(url.origin),
+		connectedApps
+	};
 }
 
 export const actions = {
@@ -149,8 +161,25 @@ export const actions = {
 		// Sign out every other session, and keep this browser signed in.
 		destroyAllSessions();
 		cookies.set(SESSION_COOKIE, createSession(), sessionCookieOptions(url));
+		// Connected AI assistants count as devices too: they must be approved again.
+		try {
+			await revokeAllConnectedApps(await getPb());
+		} catch (e) {
+			pushServerError('Failed to disconnect AI assistants after a password change', (e as Error)?.stack, url.pathname);
+		}
 
 		return { passwordSuccess: true };
+	},
+
+	disconnectApp: async ({ request }) => {
+		const id = (await request.formData()).get('id')?.toString();
+		if (!id) return fail(400, { appError: 'Missing connection.' });
+		try {
+			await revokeConnectedApp(await getPb(), id);
+		} catch {
+			return fail(500, { appError: 'Failed to disconnect the app.' });
+		}
+		return { appDisconnected: true };
 	},
 
 	harvestImport: async ({ request }) => {

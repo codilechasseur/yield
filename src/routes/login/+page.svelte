@@ -42,8 +42,14 @@
 			action="?/login"
 			use:enhance={() => {
 				submitting = true;
-				return async ({ update }) => {
+				return async ({ result, update }) => {
 					submitting = false;
+					// The OAuth consent page needs a full page load: its own CSP response
+					// header is what lets its form redirect back to the connecting app.
+					if (result.type === 'redirect' && result.location.startsWith('/oauth/')) {
+						window.location.assign(result.location);
+						return;
+					}
 					await update();
 				};
 			}}

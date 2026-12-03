@@ -17,6 +17,7 @@ A clean, self-hosted invoicing app for freelancers and small agencies. No subscr
 - **Reports** — revenue and outstanding balance summaries
 - **Branding** — custom logo, colour theme, and payment info on every invoice
 - **Password protection** — optional single-user login, configurable via Settings
+- **AI assistants** — connect Claude (or any MCP client) to ask what's overdue, create invoices or record payments from a chat
 - **Self-contained** — everything runs in Docker, zero external dependencies
 
 ---
@@ -117,7 +118,40 @@ Open the app and go to **Settings** to:
 - Upload your logo and set your business name + address
 - Configure your default tax rate and currency
 - Set up SMTP to send invoices by email
-- Change the login password under **Settings → System** (requires the current password; signs out other devices)
+- Change the login password under **Settings → System** (requires the current password; signs out other devices and disconnects AI assistants)
+
+---
+
+## AI assistants (MCP)
+
+Yield has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server at `/mcp`, so an AI assistant can work with your invoices from a chat: *"What's overdue?"*, *"Create an invoice for Acme for 12 hours of design work"*, *"Record a $500 payment on INV-42"*, *"Email it to their AP contact"*.
+
+**Connect**
+
+- **Claude (web, desktop, mobile):** Settings → Connectors → *Add custom connector*, paste `https://your-yield-domain/mcp`, then click *Connect*.
+- **Claude Code:** `claude mcp add --transport http yield https://your-yield-domain/mcp`, then run `/mcp` to sign in.
+- Other clients: any MCP client that supports Streamable HTTP with OAuth.
+
+Connecting opens a Yield page where you sign in with your app password and approve the app. Untick **Allow changes** for read-only access. The exact URL, with a copy button, is under **Settings → System → AI assistants**, which also lists connected apps and lets you disconnect them.
+
+**What it can do**
+
+| Read (always) | Change (if allowed) |
+| --- | --- |
+| Business overview: outstanding, overdue, drafts, paid this year | Create clients |
+| Search invoices (overdue, unpaid, by client, text, dates) | Create draft invoices (defaults: today, net 30, your tax rate and notes, the client's hourly rate) |
+| Invoice details: items, totals, balance, contacts, activity | Edit invoices and line items |
+| Search clients; client details with balances | Mark sent / written off; record payments |
+| | Email an invoice PDF to chosen addresses |
+| | Delete draft invoices |
+
+New invoices are always created as drafts; nothing is emailed unless the assistant calls the send tool (Claude asks you to confirm first). Estimates and expenses aren't exposed yet.
+
+**Requirements and security**
+
+- Claude on the web connects from Anthropic's servers, so Yield must be reachable over **HTTPS from the internet** (for example behind a reverse proxy, or a tunnel such as Cloudflare Tunnel or Tailscale Funnel). Claude Code and other local clients only need to reach it from your machine.
+- Set `ORIGIN` to your public URL (see `.env.example`) so links and OAuth metadata use the right address.
+- Access uses OAuth 2.1 with PKCE. Tokens are random strings stored only as SHA-256 hashes; access tokens last an hour and refresh tokens rotate on every use. Changing the app password disconnects every assistant.
 
 ---
 
@@ -172,6 +206,9 @@ node migrate.js path/to/harvest_export.csv
 src/
 ├── lib/
 │   ├── components/Nav.svelte     # Sidebar navigation
+│   ├── invoices.server.ts        # Invoice operations shared by forms and MCP tools
+│   ├── mcp.server.ts             # MCP server: the tools AI assistants use
+│   ├── oauth.server.ts           # OAuth 2.1 authorization server for MCP clients
 │   ├── pocketbase.ts             # Shared utilities (formatting, calc helpers)
 │   └── types.ts                  # TypeScript interfaces
 └── routes/
@@ -182,6 +219,9 @@ src/
     ├── settings/                 # Branding, SMTP, tax, password
     ├── taxes/                    # Tax rate management
     ├── login/                    # Password-protection login
+    ├── mcp/                      # MCP endpoint (Streamable HTTP, OAuth bearer tokens)
+    ├── oauth/                    # OAuth register/token endpoints and consent page
+    ├── .well-known/              # OAuth discovery metadata
     └── api/invoice/[id]/pdf/     # Puppeteer PDF endpoint
 
 pb_schema.json          # PocketBase collection definitions

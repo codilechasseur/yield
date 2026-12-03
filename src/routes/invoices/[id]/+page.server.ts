@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import type { Invoice, InvoiceItem, Client, InvoiceLog, Contact } from '$lib/types.js';
-import { sendInvoiceEmail, getSmtpSettings, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, interpolateEmailTemplate, subjectVars } from '$lib/mail.server.js';
+import type { Invoice, InvoiceItem, Client, InvoiceLog, Contact, InvoiceStatus } from '$lib/types.js';
+import { getSmtpSettings, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, interpolateEmailTemplate, subjectVars } from '$lib/mail.server.js';
 import { resolveRecipients } from '$lib/recipients.js';
+import { InvoiceOpError, emailInvoice, recordPayment, setInvoiceStatus } from '$lib/invoices.server.js';
 import { getPb } from '$lib/pb.server.js';
 
 export async function load({ params }) {
@@ -74,17 +75,7 @@ export const actions = {
 		}
 
 		try {
-			const current = await pb.collection('invoices').getOne(params.id, { fields: 'status' });
-			const prevStatus = current.status;
-			await pb.collection('invoices').update(params.id, { status });
-			if (prevStatus !== status) {
-				await pb.collection('invoice_logs').create({
-					invoice: params.id,
-					action: 'status_changed',
-					detail: `${prevStatus} → ${status}`,
-					occurred_at: new Date().toISOString()
-				});
-			}
+			await setInvoiceStatus(pb, params.id, status as InvoiceStatus);
 		} catch {
 			return fail(500, { error: 'Failed to update status' });
 		}
@@ -116,45 +107,11 @@ export const actions = {
 		const amount = parseFloat(data.get('amount')?.toString() || '0');
 		const note = data.get('note')?.toString().trim() || '';
 
-		if (isNaN(amount) || amount <= 0) return fail(400, { error: 'Enter a valid payment amount' });
-
 		try {
-			const [inv, items] = await Promise.all([
-				pb.collection('invoices').getOne(params.id, { fields: 'paid_amount,tax_percent,status,expand' }),
-				pb.collection('invoice_items').getFullList({ filter: pb.filter('invoice = {:id}', { id: params.id }), fields: 'quantity,unit_price' })
-			]);
-
-			const subtotal = (items as unknown as Array<{ quantity: number; unit_price: number }>).reduce((s, i) => s + i.quantity * i.unit_price, 0);
-			const total = Math.round(subtotal * (1 + (inv.tax_percent as number) / 100) * 100) / 100;
-			const currentPaid = Math.round((inv.paid_amount ?? 0) * 100) / 100;
-			const balance = Math.round((total - currentPaid) * 100) / 100;
-
-			if (amount > balance + 0.001) {
-				return fail(400, { error: `Payment amount exceeds remaining balance` });
-			}
-
-			const newPaid = Math.round((currentPaid + amount) * 100) / 100;
-			const newStatus = newPaid >= total - 0.001 ? 'paid' : inv.status;
-
-			await pb.collection('invoices').update(params.id, { paid_amount: newPaid, status: newStatus });
-
-			const logDetail = note ? `Payment of ${amount} recorded — ${note}` : `Payment of ${amount} recorded`;
-			await pb.collection('invoice_logs').create({
-				invoice: params.id,
-				action: 'payment_recorded',
-				detail: logDetail,
-				occurred_at: new Date().toISOString()
-			});
-
-			if (newStatus === 'paid' && inv.status !== 'paid') {
-				await pb.collection('invoice_logs').create({
-					invoice: params.id,
-					action: 'status_changed',
-					detail: `${inv.status} → paid`,
-					occurred_at: new Date().toISOString()
-				});
-			}
-		} catch {
+			await recordPayment(pb, params.id, amount, note);
+		} catch (e) {
+			// Invalid amounts and overpayments come back as InvoiceOpError
+			if (e instanceof InvoiceOpError) return fail(400, { error: e.message });
 			return fail(500, { error: 'Failed to record payment' });
 		}
 		return { success: true };
@@ -218,30 +175,9 @@ export const actions = {
 			return fail(400, { sendError: 'No recipients specified. Add a contact with an email address or enter additional recipients below.' });
 		}
 
-		const toEmail = allEmails.length === 1 ? allEmails[0] : allEmails;
-
 		try {
-			await sendInvoiceEmail({ pb, invoiceId: params.id, toEmail, toName, message });
-
-			// Log the send
-			await pb.collection('invoice_logs').create({
-				invoice: params.id,
-				action: 'email_sent',
-				detail: `Invoice emailed to ${allEmails.join(', ')}`,
-				occurred_at: new Date().toISOString()
-			});
-
-			// Auto-advance draft → sent
-			const current = await pb.collection('invoices').getOne(params.id, { fields: 'status' });
-			if (current.status === 'draft') {
-				await pb.collection('invoices').update(params.id, { status: 'sent' });
-				await pb.collection('invoice_logs').create({
-					invoice: params.id,
-					action: 'status_changed',
-					detail: 'draft → sent',
-					occurred_at: new Date().toISOString()
-				});
-			}
+			// Sends, logs the send and auto-advances draft → sent
+			await emailInvoice(pb, params.id, allEmails, toName, message);
 		} catch (e) {
 			return fail(500, { sendError: (e as Error).message });
 		}

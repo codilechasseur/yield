@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Client } from '$lib/types.js';
 import { getSmtpSettings } from '$lib/mail.server.js';
 import { pbErrorMessage } from '$lib/pocketbase.js';
-import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '$lib/numbering.server.js';
+import { suggestNextNumber } from '$lib/numbering.server.js';
+import { createInvoice } from '$lib/invoices.server.js';
 import { getPb } from '$lib/pb.server.js';
 
 export async function load({ url }) {
@@ -51,36 +52,19 @@ export const actions = {
 
 		let invoiceId: string;
 		try {
-			// Fetch settings to auto-increment invoice number after creation
+			// Settings drive the number counter that advances after creation
 			const settingsRecord = await getSmtpSettings(pb).catch(() => null);
 
-			const fields = { client, subject, issue_date, due_date, payment_terms, status, tax_percent, notes };
-			const createInvoice = (n: string) => pb.collection('invoices').create({ ...fields, number: n });
 			// An accepted suggestion may have been taken since the form loaded — take
 			// the next free one. A number the user typed is used as-is.
-			const { record: invoice, number: usedNumber } =
-				number === data.get('suggested_number')?.toString()
-					? await createWithAutoNumber(pb, 'invoice', settingsRecord, number, createInvoice)
-					: { record: await createInvoice(number), number };
-			invoiceId = invoice.id;
-
-			for (const item of items) {
-				await pb.collection('invoice_items').create({
-					invoice: invoice.id,
-					description: item.description,
-					quantity: item.quantity,
-					unit_price: item.unit_price
-				});
-			}
-
-			await pb.collection('invoice_logs').create({
-				invoice: invoice.id,
-				action: 'invoice_created',
-				detail: 'Invoice created',
-				occurred_at: new Date().toISOString()
-			}).catch(() => { /* non-critical */ });
-
-			await advanceCounter(pb, 'invoice', settingsRecord, usedNumber);
+			const created = await createInvoice(
+				pb,
+				{ client, subject, issue_date: issue_date ?? '', due_date: due_date ?? '', payment_terms, status, tax_percent, notes },
+				items,
+				number,
+				{ autoNumber: number === data.get('suggested_number')?.toString(), settings: settingsRecord }
+			);
+			invoiceId = created.id;
 		} catch (e: unknown) {
 			return fail(500, { error: pbErrorMessage(e, 'Failed to create invoice') });
 		}

@@ -1,6 +1,6 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit';
-import { redirect } from '@sveltejs/kit';
-import { building } from '$app/environment';
+import { json, redirect, text } from '@sveltejs/kit';
+import { building, dev } from '$app/environment';
 import { pushServerError } from '$lib/server-error-log.server.js';
 import { startReminderScheduler } from '$lib/reminders.server.js';
 import type PocketBase from 'pocketbase';
@@ -15,6 +15,7 @@ import {
 } from '$lib/auth.server.js';
 import { getPb, PbAdminNotConfiguredError } from '$lib/pb.server.js';
 import { getSmtpSettings } from '$lib/mail.server.js';
+import { allowFormActionSource, isForbiddenCrossSiteForm } from '$lib/security.server.js';
 
 let envPasswordProvisioned = false;
 
@@ -68,6 +69,16 @@ function isRoute(path: string, route: string): boolean {
 	return path === route || path.startsWith(route + '/');
 }
 
+/**
+ * Endpoints that authenticate each request themselves — the MCP endpoint
+ * (OAuth bearer token) and the OAuth register/token endpoints (PKCE, client
+ * credentials) — so they skip the cookie login. The consent page,
+ * /oauth/authorize, deliberately stays behind it.
+ */
+function usesTokenAuth(path: string): boolean {
+	return path === '/mcp' || path === '/oauth/token' || path === '/oauth/register';
+}
+
 const SECURITY_HEADERS: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'X-Frame-Options': 'DENY',
@@ -92,7 +103,7 @@ const authHandle: Handle = async ({ event, resolve }) => {
 	event.locals.authEnabled = false;
 	event.locals.authed = false;
 
-	if (isAlwaysPublic(path)) return resolve(event);
+	if (isAlwaysPublic(path) || usesTokenAuth(path)) return resolve(event);
 
 	let passwordHash: string | null;
 	try {
@@ -132,7 +143,33 @@ const authHandle: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = async (input) => withSecurityHeaders(await authHandle(input));
+/**
+ * SvelteKit's own CSRF origin check is disabled in svelte.config.js because it
+ * can't exempt the OAuth token endpoint; this applies the same rule (in
+ * production builds, like SvelteKit) with that one exemption.
+ */
+function crossSiteFormResponse(request: Request, url: URL): Response | null {
+	if (dev || !isForbiddenCrossSiteForm(request, url)) return null;
+	const message = `Cross-site ${request.method} form submissions are forbidden`;
+	return request.headers.get('accept') === 'application/json'
+		? json({ message }, { status: 403 })
+		: text(message, { status: 403 });
+}
+
+export const handle: Handle = async (input) => {
+	const forbidden = crossSiteFormResponse(input.event.request, input.event.url);
+	if (forbidden) return withSecurityHeaders(forbidden);
+
+	const response = await authHandle(input);
+
+	// The OAuth consent page widens its own form-action to its validated redirect
+	// URI, so approving can redirect back to the app (see allowFormActionSource).
+	const source = input.event.locals.formActionSource;
+	const csp = source ? response.headers.get('content-security-policy') : null;
+	if (source && csp) response.headers.set('content-security-policy', allowFormActionSource(csp, source));
+
+	return withSecurityHeaders(response);
+};
 
 /**
  * Capture unhandled server errors into the ring buffer so the debug page

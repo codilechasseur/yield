@@ -101,7 +101,7 @@ test.describe('Changing the password', () => {
 test.describe('PocketBase API rules', () => {
 	test('collections refuse unauthenticated access', async ({ request }) => {
 		const pbUrl = process.env.PB_URL || 'http://localhost:8090';
-		for (const collection of ['settings', 'clients', 'invoices']) {
+		for (const collection of ['settings', 'clients', 'invoices', 'oauth_clients', 'oauth_grants']) {
 			const res = await request.get(`${pbUrl}/api/collections/${collection}/records`);
 			expect(res.status(), collection).toBe(403);
 		}
@@ -109,5 +109,38 @@ test.describe('PocketBase API rules', () => {
 			data: { name: 'Anonymous' }
 		});
 		expect(create.status()).toBe(403);
+	});
+});
+
+// SvelteKit's built-in CSRF check is replaced by one in hooks.server.ts that
+// exempts only the OAuth token endpoint (see isForbiddenCrossSiteForm).
+test.describe('Cross-site form posts', () => {
+	test('are refused on app routes', async ({ request }) => {
+		for (const origin of ['https://evil.example', null]) {
+			const res = await request.post('/settings/system?/setPassword', {
+				form: { current_password: TEST_PASSWORD, password: 'attacker-password' },
+				headers: origin ? { Origin: origin } : {},
+				maxRedirects: 0
+			});
+			expect(res.status(), `Origin ${origin}`).toBe(403);
+			expect(await res.text()).toMatch(/Cross-site POST form submissions are forbidden/);
+		}
+	});
+
+	test('still work from the app itself', async ({ request, baseURL }) => {
+		const res = await request.post('/settings/system?/disconnectApp', {
+			form: { id: 'doesnotexist123' },
+			headers: { Origin: new URL(baseURL!).origin, Accept: 'application/json' },
+			maxRedirects: 0
+		});
+		expect(res.status()).toBe(200);
+	});
+
+	test('are allowed on the OAuth token endpoint, which checks its own credentials', async ({ request }) => {
+		const res = await request.post('/oauth/token', {
+			form: { grant_type: 'authorization_code', client_id: 'nope', code: 'x', code_verifier: 'y' }
+		});
+		expect(res.status()).toBe(401);
+		expect(await res.json()).toMatchObject({ error: 'invalid_client' });
 	});
 });

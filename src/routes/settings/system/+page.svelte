@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
-	import { Lock, Save, Server, FileUp, Bug, HardDrive, Download, Trash2, ArrowLeft, Check } from 'lucide-svelte';
+	import { Lock, Save, Server, FileUp, Bug, HardDrive, Download, Trash2, ArrowLeft, Check, Bot, Copy } from 'lucide-svelte';
 	import FormAlert from '$lib/components/FormAlert.svelte';
 	import { addToast } from '$lib/toasts.svelte.js';
 	import { debugState, setDebugEnabled } from '$lib/debug.svelte.js';
@@ -44,6 +44,24 @@
 	// ── Backup state ──────────────────────────────────────────────────────
 	let creatingBackup = $state(false);
 	let deletingBackup = $state<string | null>(null);
+
+	// ── AI assistants state ───────────────────────────────────────────────
+	let disconnectingApp = $state<string | null>(null);
+
+	async function copyMcpUrl() {
+		try {
+			await navigator.clipboard.writeText(data.mcpUrl);
+			addToast('Connector URL copied');
+		} catch {
+			addToast('Couldn’t copy — select the URL and copy it instead.', 'error');
+		}
+	}
+
+	/** "Dec 3, 2026" from an ISO or PocketBase date string. */
+	function fmtDay(value: string): string {
+		const d = new Date(value.replace(' ', 'T'));
+		return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { dateStyle: 'medium' });
+	}
 
 	// ── Dirty tracking ─────────────────────────────────────────────────────────
 	let smtpSavedSnapshot = $state(untrack(() => ({
@@ -95,7 +113,7 @@
 		<h2 class="text-2xl font-bold" style="color: var(--color-foreground)">System Settings</h2>
 		<p class="mt-1 text-sm" style="color: var(--color-muted-foreground)">Server configuration, security, data, and backups. Business preferences live in <a href="/settings" class="underline underline-offset-2" style="color: var(--color-primary)">Settings</a>.</p>
 		<nav aria-label="System settings sections" class="mt-4 flex flex-wrap gap-2">
-			{#each [['#smtp', 'SMTP'], ['#security', 'Security'], ['#data', 'Data'], ['#backup', 'Backups'], ['#debug', 'Debug']] as [href, label]}
+			{#each [['#smtp', 'SMTP'], ['#security', 'Security'], ['#assistants', 'AI assistants'], ['#data', 'Data'], ['#backup', 'Backups'], ['#debug', 'Debug']] as [href, label]}
 				<a
 					{href}
 					class="px-3 py-1.5 rounded-full border text-xs font-medium transition-colors hover:bg-muted"
@@ -361,7 +379,7 @@
 						Everyone must sign in with this password before viewing the app.
 					</p>
 					<p class="text-xs mb-5" style="color: var(--color-muted-foreground)">
-						Changing the password signs out every other browser and device.
+						Changing the password signs out every other browser and device, and disconnects AI assistants.
 					</p>
 
 					<form
@@ -429,6 +447,105 @@
 						</button>
 					</form>
 
+				</div>
+			</section>
+
+			<!-- ════════════════════════════════════════════════════════
+			     AI ASSISTANTS
+			     ════════════════════════════════════════════════════════ -->
+			<section id="assistants" class="scroll-mt-6 space-y-6">
+				<h3 class="text-base font-semibold" style="color: var(--color-foreground)">AI assistants</h3>
+
+				<div class="rounded-xl border p-4 md:p-6" style="background-color: var(--color-card); border-color: var(--color-border)">
+					<div class="flex items-center gap-2 mb-1">
+						<Bot size={16} style="color: var(--color-primary)" aria-hidden="true" />
+						<h4 class="font-semibold" style="color: var(--color-foreground)">Connect Claude or another MCP client</h4>
+					</div>
+					<p class="text-sm mb-5" style="color: var(--color-muted-foreground)">
+						Ask about overdue invoices, create invoices or record payments from a chat. The assistant signs in
+						through {page.data.appName}: you approve each connection with your password and choose whether it may make changes.
+					</p>
+
+					<label for="mcp-url" class="block text-xs font-medium mb-1.5" style="color: var(--color-muted-foreground)">Connector URL</label>
+					<div class="flex gap-2 mb-5">
+						<input
+							id="mcp-url"
+							type="text"
+							readonly
+							value={data.mcpUrl}
+							onfocus={(e) => e.currentTarget.select()}
+							class="flex-1 min-w-0 px-3 py-2 rounded-lg border text-sm font-mono outline-none focus:ring-2"
+							style="background: var(--color-background); border-color: var(--color-border); color: var(--color-foreground)"
+						/>
+						<button
+							type="button"
+							onclick={copyMcpUrl}
+							class="flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-colors hover:bg-muted"
+							style="border-color: var(--color-border); color: var(--color-foreground)"
+						>
+							<Copy size={14} aria-hidden="true" /> Copy
+						</button>
+					</div>
+
+					<ul class="text-sm space-y-2 mb-6 list-disc pl-5" style="color: var(--color-muted-foreground)">
+						<li>
+							<strong style="color: var(--color-foreground)">Claude (web, desktop, mobile):</strong> Settings → Connectors →
+							Add custom connector, paste the URL, then click Connect and approve.
+						</li>
+						<li>
+							<strong style="color: var(--color-foreground)">Claude Code:</strong>
+							<code class="text-xs break-all">claude mcp add --transport http yield {data.mcpUrl}</code>, then run
+							<code class="text-xs">/mcp</code> to sign in.
+						</li>
+						<li>The URL must be reachable from the assistant — for Claude on the web, that means from the internet.</li>
+					</ul>
+
+					<h5 class="text-sm font-semibold mb-2" style="color: var(--color-foreground)">Connected apps</h5>
+					{#if data.connectedApps.length === 0}
+						<p class="text-sm" style="color: var(--color-muted-foreground)">No assistants are connected.</p>
+					{:else}
+						<ul class="divide-y rounded-lg border" style="border-color: var(--color-border)" aria-label="Connected apps">
+							{#each data.connectedApps as app (app.id)}
+								<li class="flex flex-wrap items-center gap-3 px-4 py-3" style="border-color: var(--color-border)">
+									<div class="flex-1 min-w-48">
+										<p class="text-sm font-medium" style="color: var(--color-foreground)">
+											{app.name}
+											<span class="ml-1.5 text-xs font-normal px-2 py-0.5 rounded-full border" style="border-color: var(--color-border); color: var(--color-muted-foreground)">
+												{app.canWrite ? 'Read & write' : 'Read only'}
+											</span>
+										</p>
+										<p class="text-xs mt-0.5" style="color: var(--color-muted-foreground)">
+											Connected {fmtDay(app.connected)} · {app.lastUsed ? `last used ${fmtDay(app.lastUsed)}` : 'not used yet'}
+										</p>
+									</div>
+									<form
+										method="POST"
+										action="?/disconnectApp"
+										use:enhance={() => {
+											disconnectingApp = app.id;
+											return async ({ result, update }) => {
+												disconnectingApp = null;
+												if (result.type === 'success') addToast(`${app.name} disconnected`);
+												else if (result.type === 'failure') addToast((result.data as any)?.appError ?? 'Failed to disconnect.', 'error');
+												await update();
+											};
+										}}
+									>
+										<input type="hidden" name="id" value={app.id} />
+										<button
+											type="submit"
+											disabled={disconnectingApp === app.id}
+											aria-label="Disconnect {app.name}"
+											class="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+											style="border-color: var(--color-border); color: var(--color-destructive)"
+										>
+											{disconnectingApp === app.id ? 'Disconnecting…' : 'Disconnect'}
+										</button>
+									</form>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 				</div>
 			</section>
 
