@@ -18,6 +18,11 @@ services:
     image: ghcr.io/codilechasseur/yield:latest
     restart: unless-stopped
     ports:
+      # Behind a reverse proxy on the same host, publish on localhost only
+      # ("127.0.0.1:3000:3000"). Docker-published ports bypass host firewalls
+      # such as ufw, and anyone who can reach the app directly can set their
+      # own X-Forwarded-For, which defeats per-IP login limits if
+      # ADDRESS_HEADER is set.
       - "3000:3000"
     environment:
       - PB_URL=http://pocketbase:8090

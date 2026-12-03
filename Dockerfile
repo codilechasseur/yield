@@ -52,4 +52,8 @@ ENV PORT=3000
 
 EXPOSE 3000
 
+# Run as the unprivileged user that ships with the node image. The app writes
+# no files; Chromium keeps its throwaway profile in /tmp.
+USER node
+
 CMD ["node", "build"]

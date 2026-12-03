@@ -2,7 +2,8 @@
 # PocketBase – pinned to the same version as
 # the binary used in local development.
 # ─────────────────────────────────────────────
-FROM alpine:3.20
+# Alpine 3.24 is supported until 2028-06 (3.20 went end-of-life 2026-04).
+FROM alpine:3.24
 
 ARG PB_VERSION=0.36.4
 ARG TARGETARCH=amd64
@@ -14,15 +15,18 @@ RUN apk add --no-cache \
       curl \
       jq
 
-# Download the correct binary for the build platform.
+# Download the correct binary for the build platform and verify it against
+# the SHA-256 from the release's checksums.txt (pinned here, so a tampered
+# download fails the build). Update the hashes together with PB_VERSION.
 # Docker TARGETARCH values: amd64 | arm64 | arm (32-bit, e.g. Raspberry Pi)
 RUN case "${TARGETARCH}" in \
-      arm64) ARCH="arm64" ;; \
-      arm)   ARCH="armv7" ;; \
-      *)     ARCH="amd64" ;; \
+      arm64) ARCH="arm64"; SHA256="27ef9373915962d03103f72a942283ca78d79bfef042204a9d03f1691d14cdbb" ;; \
+      arm)   ARCH="armv7"; SHA256="311bb30dd8090534f8a910a7ecccd078231349c0b96dcf0dc7369ddbe1371eca" ;; \
+      *)     ARCH="amd64"; SHA256="e660be5386cfa3609b052e2145f644fa7f927cf24fc0f6d2b352149aa71bccb2" ;; \
     esac && \
     wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${ARCH}.zip" \
          -O /tmp/pb.zip && \
+    echo "${SHA256}  /tmp/pb.zip" | sha256sum -c - && \
     unzip /tmp/pb.zip -d /pb && \
     chmod +x /pb/pocketbase && \
     rm /tmp/pb.zip
