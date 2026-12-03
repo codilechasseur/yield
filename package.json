@@ -32,7 +32,7 @@
 		"@modelcontextprotocol/client": "^2.4.0",
 		"@playwright/test": "^1.58.2",
 		"@sveltejs/adapter-node": "^5.5.4",
-		"@sveltejs/kit": "^2.70.4",
+		"@sveltejs/kit": "^3.4.1",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.2.2",
 		"@vitest/coverage-v8": "^5.0.2",
