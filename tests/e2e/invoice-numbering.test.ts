@@ -34,6 +34,7 @@ test.describe('Invoice numbering', () => {
 			await page.goto('/invoices/new');
 			await page.waitForLoadState('networkidle');
 			await page.getByLabel('Client *', { exact: true }).selectOption({ label: CLIENT_NAME });
+			await page.getByLabel('Subject *', { exact: true }).fill('E2E invoice numbering');
 			await page.getByRole('button', { name: /Create Invoice/i }).click();
 			await page.waitForURL(
 				(url) => url.pathname.startsWith('/invoices/') && url.pathname !== '/invoices/new',

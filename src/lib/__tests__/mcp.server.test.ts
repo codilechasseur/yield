@@ -216,6 +216,7 @@ describe('create_invoice', () => {
 	it('falls back to the business rate and honours explicit terms, dates, tax and number', async () => {
 		const created = await ok('create_invoice', {
 			client: 'Acme Labs',
+			subject: 'Consulting',
 			items: [{ description: 'Consulting', quantity: 2 }],
 			issue_date: '2026-12-01',
 			due_date: '2026-12-20',
@@ -227,23 +228,36 @@ describe('create_invoice', () => {
 	});
 
 	it('refuses archived clients and items with no price to fall back on', async () => {
-		expect((await call('create_invoice', { client: 'Old Co', items: [{ description: 'x', unit_price: 1 }] })).text).toMatch(/archived/);
+		expect((await call('create_invoice', { client: 'Old Co', subject: 'S', items: [{ description: 'x', unit_price: 1 }] })).text).toMatch(/archived/);
 
 		fake.records('settings')[0].default_hourly_rate = 0;
-		const unpriced = await call('create_invoice', { client: 'Acme Labs', items: [{ description: 'x' }] });
+		const unpriced = await call('create_invoice', { client: 'Acme Labs', subject: 'S', items: [{ description: 'x' }] });
 		expect(unpriced.isError).toBe(true);
 		expect(unpriced.text).toMatch(/no unit_price/);
 		expect(fake.records('invoices')).toHaveLength(1);
 	});
 
 	it('reports a taken invoice number', async () => {
-		const result = await call('create_invoice', { client: 'Acme Labs', items: [{ description: 'x', unit_price: 1 }], number: 'INV-1' });
+		const result = await call('create_invoice', { client: 'Acme Labs', subject: 'S', items: [{ description: 'x', unit_price: 1 }], number: 'INV-1' });
 		expect(result).toMatchObject({ isError: true, text: 'Number is already in use' });
+	});
+
+	it('requires a subject', async () => {
+		for (const subject of [undefined, '', '   ']) {
+			const result = await call('create_invoice', { client: 'Acme Labs', subject, items: [{ description: 'x', unit_price: 1 }] });
+			expect(result.isError, JSON.stringify(subject)).toBe(true);
+		}
+		expect(fake.records('invoices')).toHaveLength(1);
 	});
 });
 
 describe('update_invoice', () => {
 	beforeEach(() => connect([SCOPE_READ, SCOPE_WRITE]));
+
+	it("won't clear the subject", async () => {
+		expect((await call('update_invoice', { invoice: 'INV-1', subject: ' ' })).isError).toBe(true);
+		expect(fake.records('invoices')[0].subject).toBe('Retainer');
+	});
 
 	it('recalculates the due date when terms change', async () => {
 		const result = await ok('update_invoice', { invoice: 'INV-1', payment_terms: 'net_15' });
@@ -328,6 +342,14 @@ describe('send_invoice', () => {
 		expect(result.text).toMatch(/^attacker@evil\.test, labs@acme\.test aren't on file for Acme Corp\./);
 		expect(sendInvoiceEmail).not.toHaveBeenCalled();
 		expect(fake.records('invoices')[0].status).toBe('sent');
+	});
+
+	it('refuses an invoice with no subject', async () => {
+		Object.assign(fake.records('settings')[0], { smtp_host: 'smtp.test', smtp_from_email: 'me@yield.test' });
+		fake.records('invoices')[0].subject = '';
+		const result = await call('send_invoice', { invoice: 'INV-1', to: ['ap@acme.test'] });
+		expect(result).toMatchObject({ isError: true, text: 'Invoice INV-1 has no subject. Add one before sending.' });
+		expect(sendInvoiceEmail).not.toHaveBeenCalled();
 	});
 
 	it('rejects invalid addresses', async () => {

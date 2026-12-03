@@ -265,6 +265,12 @@ export async function emailInvoice(
 	message?: string
 ): Promise<{ markedSent: boolean }> {
 	if (recipients.length === 0) throw new InvoiceOpError('No recipients specified.');
+	// Subjects are required (the email subject and PDF use them); older and
+	// quick-added drafts may lack one, so check here, where every send passes.
+	const invoice = await pb.collection('invoices').getOne<Invoice>(invoiceId, { fields: 'number,subject' });
+	if (!invoice.subject?.trim()) {
+		throw new InvoiceOpError(`Invoice ${invoice.number} has no subject. Add one before sending.`);
+	}
 	await sendInvoiceEmail({
 		pb,
 		invoiceId,

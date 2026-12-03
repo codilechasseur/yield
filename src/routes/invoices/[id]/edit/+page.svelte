@@ -107,8 +107,8 @@
 					/>
 				</div>
 				<div class="sm:col-span-2">
-					<label for="edit-subject" class="block text-xs font-medium mb-1.5" style="color: var(--color-muted-foreground)">Subject</label>
-					<input id="edit-subject" name="subject" type="text" maxlength="200" value={data.invoice.subject ?? ''} placeholder="e.g. Retainer for Acme — August 2026"
+					<label for="edit-subject" class="block text-xs font-medium mb-1.5" style="color: var(--color-muted-foreground)">Subject *</label>
+					<input id="edit-subject" name="subject" type="text" required maxlength="200" value={data.invoice.subject ?? ''} placeholder="e.g. Retainer for Acme — August 2026"
 						class="w-full px-3 py-2 rounded-lg border text-sm"
 						style="background: var(--color-background); border-color: var(--color-border); color: var(--color-foreground)"
 					/>

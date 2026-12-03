@@ -122,6 +122,7 @@ Use `pb.collection(...).getList(page, PER_PAGE, { sort, filter })` (not `getFull
 - Scopes: `yield:read` (always granted) and `yield:write` (if "Allow changes" was ticked). `createYieldMcpServer()` in `$lib/mcp.server.ts` registers write tools only for `yield:write`. Add new write tools after the `if (!canWrite) return server;` line, never before it
 - Wrap tool bodies in `run()`. Throw `InvoiceOpError` for messages the assistant should see. PocketBase validation errors pass through `pbErrorMessage`, and anything else is logged via `pushServerError` and reported generically
 - Invoice business rules (create/edit/payment/status/email/delete) live in `$lib/invoices.server.ts` and are shared by the form actions and the MCP tools. Change the rule there, not in a route or a tool
+- Invoices must have a subject: the new/edit forms and MCP tools require one, and `emailInvoice` refuses to send without one (quick-added, converted and older drafts can still lack it)
 - Look-ups by name or number and read models for tools live in `$lib/mcp-data.server.ts`
 - The consent page's form redirects to the connecting app, which CSP `form-action 'self'` would block. Its `load` sets `locals.formActionSource`, and the hook adds that source to the response's CSP. The form must stay a plain (non-`use:enhance`) POST
 - `oauth_clients` and `oauth_grants` are defined in both `pb_schema.json` and `pb_migrations/1792300000_create_oauth_collections.js`

@@ -31,6 +31,7 @@ test.describe('Quick Add Item', () => {
 		await page.goto('/invoices/new');
 		await page.waitForLoadState('networkidle');
 		await page.getByLabel('Client *', { exact: true }).selectOption({ label: CLIENT_NAME });
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E quick add item');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		// Wait until the URL changes away from /invoices/new to /invoices/{id}
 		await page.waitForURL(

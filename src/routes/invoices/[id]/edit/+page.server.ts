@@ -35,6 +35,7 @@ export const actions = {
 
 		if (!client) return fail(400, { error: 'Client is required' });
 		if (!number) return fail(400, { error: 'Invoice number is required' });
+		if (!subject) return fail(400, { error: 'Subject is required' });
 
 		const itemsJson = data.get('items')?.toString() || '[]';
 		let items: { description: string; quantity: number; unit_price: number }[] = [];

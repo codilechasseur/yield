@@ -474,6 +474,12 @@
 					style="background: var(--color-background); border-color: var(--color-border); color: var(--color-foreground)"
 				/>
 				</div>
+				{#if !invoice.subject?.trim()}
+					<p class="text-xs font-medium" style="color: var(--color-destructive)">
+						This invoice has no subject.
+						<a href="/invoices/{invoice.id}/edit" class="underline underline-offset-2">Add one</a> before sending.
+					</p>
+				{/if}
 				<p class="text-xs" style="color: var(--color-muted-foreground)">
 					The invoice PDF will be attached automatically.
 					{#if !hasAnyRecipient}
@@ -489,7 +495,7 @@
 					>Cancel</button>
 					<button
 						type="submit"
-						disabled={sendSubmitting}
+						disabled={sendSubmitting || !invoice.subject?.trim()}
 						class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50 transition-opacity hover:opacity-90"
 						style="background-color: var(--color-primary); color: var(--color-primary-foreground)"
 					>

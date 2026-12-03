@@ -152,6 +152,7 @@ test.describe('Client Contacts', () => {
 		const uniqueNumber = `TEST-${Date.now()}`;
 		await page.getByLabel('Invoice Number').fill(uniqueNumber);
 
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E contacts');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		// Wait for redirect to the new invoice's detail page (ID is alphanumeric, not 'new')
 		await page.waitForURL(/\/invoices\/(?!new)[^?]+/, { timeout: 15000 });

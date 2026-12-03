@@ -60,6 +60,7 @@ test.describe('Rich-text line item descriptions', () => {
 		await editor.pressSequentially('- Typed item');
 		await expect(editor.getByRole('listitem').filter({ hasText: 'Typed item' })).toHaveCount(1);
 
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E rich text descriptions');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		await page.waitForURL(
 			(url) => url.pathname.startsWith('/invoices/') && url.pathname !== '/invoices/new',

@@ -23,6 +23,7 @@ test.describe('Invoice detail', () => {
 		await page.goto('/invoices/new');
 		await page.waitForLoadState('networkidle');
 		await page.getByLabel('Client *', { exact: true }).selectOption({ label: CLIENT_NAME });
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E invoice detail');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		await page.waitForURL(
 			(url) => url.pathname.startsWith('/invoices/') && url.pathname !== '/invoices/new',
@@ -59,6 +60,7 @@ test.describe('Invoice edit activity', () => {
 		await page.goto('/invoices/new');
 		await page.waitForLoadState('networkidle');
 		await page.getByLabel('Client *', { exact: true }).selectOption({ label: client });
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E invoice detail');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		await page.waitForURL(
 			(url) => url.pathname.startsWith('/invoices/') && url.pathname !== '/invoices/new',
@@ -84,5 +86,17 @@ test.describe('Invoice edit activity', () => {
 		await page.getByRole('button', { name: /Save Changes/i }).click();
 		await page.waitForURL((url) => url.href === invoiceUrl);
 		await expect(page.getByText('Updated subject', { exact: true })).toBeVisible();
+	});
+});
+
+test.describe('Invoice subject', () => {
+	test('is required to create an invoice', async ({ page }) => {
+		await page.goto('/invoices/new');
+		await page.waitForLoadState('networkidle');
+		const subject = page.getByLabel('Subject *', { exact: true });
+		await expect(subject).toHaveAttribute('required', '');
+		await page.getByRole('button', { name: /Create Invoice/i }).click();
+		await expect(page).toHaveURL(/\/invoices\/new$/);
+		expect(await subject.evaluate((el) => (el as HTMLInputElement).validity.valueMissing)).toBe(true);
 	});
 });

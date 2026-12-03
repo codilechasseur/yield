@@ -58,6 +58,7 @@ test.describe('Previous invoices on new invoice form', () => {
 		await page.getByRole('textbox', { name: 'Item description' }).first().fill(ITEM_DESCRIPTION);
 		await page.getByRole('spinbutton', { name: 'Hours', exact: true }).first().fill('3');
 		await page.getByRole('spinbutton', { name: 'Rate', exact: true }).first().fill('150');
+		await page.getByLabel('Subject *', { exact: true }).fill('E2E invoice recent');
 		await page.getByRole('button', { name: /Create Invoice/i }).click();
 		await page.waitForURL(
 			(url) => url.pathname.startsWith('/invoices/') && url.pathname !== '/invoices/new',

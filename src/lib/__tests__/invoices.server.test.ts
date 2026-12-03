@@ -313,6 +313,16 @@ describe('setInvoiceStatus', () => {
 });
 
 describe('emailInvoice', () => {
+	it.each(['', '   ', undefined])('refuses an invoice without a subject (%j)', async (subject) => {
+		const id = seedInvoice({ status: 'draft', subject });
+		await expect(emailInvoice(fake.asPb(), id, ['ap@acme.test'], 'Acme')).rejects.toThrow(
+			'Invoice INV-1 has no subject. Add one before sending.'
+		);
+		expect(sendInvoiceEmail).not.toHaveBeenCalled();
+		expect(fake.records('invoices')[0].status).toBe('draft');
+		expect(logs()).toEqual([]);
+	});
+
 	it('sends to one recipient, logs it and moves a draft to sent', async () => {
 		const id = seedInvoice({ status: 'draft' });
 		expect(await emailInvoice(fake.asPb(), id, ['ap@acme.test'], 'Acme', 'Hi')).toEqual({ markedSent: true });

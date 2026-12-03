@@ -297,7 +297,7 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 			inputSchema: z.object({
 				client: clientRef,
 				items: lineItems,
-				subject: z.string().trim().max(200).optional().describe('One-line description, e.g. "Website redesign — March"'),
+				subject: z.string().trim().min(1).max(200).describe('Required one-line description, e.g. "Website redesign — March"'),
 				issue_date: isoDate.optional(),
 				payment_terms: paymentTerms.optional(),
 				due_date: isoDate.optional().describe('Explicit due date; overrides payment_terms'),
@@ -323,7 +323,7 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 					pb,
 					{
 						client: client.id,
-						subject: args.subject ?? '',
+						subject: args.subject,
 						issue_date: issueDate,
 						due_date,
 						payment_terms,
@@ -349,7 +349,7 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 				invoice: invoiceRef,
 				client: clientRef.optional().describe('Move the invoice to another client'),
 				number: z.string().trim().min(1).max(50).optional(),
-				subject: z.string().trim().max(200).optional(),
+				subject: z.string().trim().min(1).max(200).optional().describe('Required on every invoice, so it can be changed but not cleared'),
 				issue_date: isoDate.optional(),
 				payment_terms: paymentTerms.optional(),
 				due_date: isoDate.optional(),

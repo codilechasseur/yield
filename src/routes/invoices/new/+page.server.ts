@@ -40,6 +40,7 @@ export const actions = {
 
 		if (!client) return fail(400, { error: 'Client is required' });
 		if (!number) return fail(400, { error: 'Invoice number is required' });
+		if (!subject) return fail(400, { error: 'Subject is required' });
 
 		// Parse line items from formData (sent as JSON string)
 		const itemsJson = data.get('items')?.toString() || '[]';

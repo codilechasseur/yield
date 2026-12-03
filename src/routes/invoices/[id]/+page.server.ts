@@ -179,7 +179,7 @@ export const actions = {
 			// Sends, logs the send and auto-advances draft → sent
 			await emailInvoice(pb, params.id, allEmails, toName, message);
 		} catch (e) {
-			return fail(500, { sendError: (e as Error).message });
+			return fail(e instanceof InvoiceOpError ? 400 : 500, { sendError: (e as Error).message });
 		}
 
 		return { sendSuccess: true };
