@@ -23,7 +23,7 @@
 		"@modelcontextprotocol/server": "^2.4.0",
 		"@types/nodemailer": "^8.0.1",
 		"lucide-svelte": "^1.0.1",
-		"nodemailer": "^10.0.12",
+		"nodemailer": "^10.6.3",
 		"pocketbase": "^0.27.1",
 		"puppeteer": "^25.4.0",
 		"zod": "^4.6.7"
@@ -32,7 +32,7 @@
 		"@modelcontextprotocol/client": "^2.4.0",
 		"@playwright/test": "^1.58.2",
 		"@sveltejs/adapter-node": "^5.5.4",
-		"@sveltejs/kit": "^2.55.0",
+		"@sveltejs/kit": "^2.70.4",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.2.2",
 		"@vitest/coverage-v8": "^5.0.2",
