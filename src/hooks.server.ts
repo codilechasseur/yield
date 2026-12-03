@@ -15,7 +15,11 @@ import {
 } from '$lib/auth.server.js';
 import { getPb, PbAdminNotConfiguredError } from '$lib/pb.server.js';
 import { getSmtpSettings } from '$lib/mail.server.js';
-import { allowFormActionSource, isForbiddenCrossSiteForm } from '$lib/security.server.js';
+import {
+	allowFormActionSource,
+	isForbiddenCrossSiteForm,
+	isProtocolRelativePath
+} from '$lib/security.server.js';
 
 let envPasswordProvisioned = false;
 
@@ -157,6 +161,10 @@ function crossSiteFormResponse(request: Request, url: URL): Response | null {
 }
 
 export const handle: Handle = async (input) => {
+	if (isProtocolRelativePath(input.event.url)) {
+		return withSecurityHeaders(text('Not Found', { status: 404 }));
+	}
+
 	const forbidden = crossSiteFormResponse(input.event.request, input.event.url);
 	if (forbidden) return withSecurityHeaders(forbidden);
 

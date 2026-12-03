@@ -304,6 +304,7 @@ describe('send_invoice', () => {
 
 	it('emails de-duplicated recipients and moves a draft to sent', async () => {
 		Object.assign(fake.records('settings')[0], { smtp_host: 'smtp.test', smtp_from_email: 'me@yield.test' });
+		fake.records('contacts').push({ id: 'con000000000001', client: 'cliacme00000001', first_name: 'C', last_name: 'FO', email: 'CFO@acme.test' });
 		fake.records('invoices')[0].status = 'draft';
 		const result = await ok('send_invoice', { invoice: 'INV-1', to: ['AP@acme.test', 'ap@acme.test', 'cfo@acme.test'], message: 'Hi!' });
 		expect(result).toMatchObject({ sent_to: ['ap@acme.test', 'cfo@acme.test'], status: 'sent' });
@@ -316,6 +317,17 @@ describe('send_invoice', () => {
 		Object.assign(fake.records('settings')[0], { smtp_host: 'smtp.test', smtp_from_email: 'me@yield.test' });
 		vi.mocked(sendInvoiceEmail).mockRejectedValue(new Error('535 auth failed'));
 		expect((await call('send_invoice', { invoice: 'INV-1', to: ['ap@acme.test'] })).text).toBe('Sending failed: 535 auth failed');
+	});
+
+	it("refuses addresses that aren't on file for the client", async () => {
+		Object.assign(fake.records('settings')[0], { smtp_host: 'smtp.test', smtp_from_email: 'me@yield.test' });
+		// A contact of another client doesn't count.
+		fake.records('contacts').push({ id: 'con000000000002', client: 'cliacme00000002', first_name: 'L', last_name: 'B', email: 'labs@acme.test' });
+		const result = await call('send_invoice', { invoice: 'INV-1', to: ['ap@acme.test', 'attacker@evil.test', 'labs@acme.test'] });
+		expect(result.isError).toBe(true);
+		expect(result.text).toMatch(/^attacker@evil\.test, labs@acme\.test aren't on file for Acme Corp\./);
+		expect(sendInvoiceEmail).not.toHaveBeenCalled();
+		expect(fake.records('invoices')[0].status).toBe('sent');
 	});
 
 	it('rejects invalid addresses', async () => {

@@ -14,7 +14,10 @@
 	let smtpHost      = $state(untrack(() => data.smtp?.smtp_host ?? ''));
 	let smtpPort      = $state<number>(untrack(() => data.smtp?.smtp_port || 587));
 	let smtpUser      = $state(untrack(() => data.smtp?.smtp_user ?? ''));
-	let smtpPass      = $state(untrack(() => data.smtp?.smtp_pass ?? ''));
+	// The saved password never reaches the browser: the field stays blank and
+	// a blank submit keeps it (see saveSmtp).
+	let smtpPass      = $state('');
+	let smtpPassSaved = $state(untrack(() => data.smtp?.has_smtp_pass ?? false));
 	let smtpFromName  = $state(untrack(() => data.smtp?.smtp_from_name ?? ''));
 	let smtpFromEmail = $state(untrack(() => data.smtp?.smtp_from_email ?? ''));
 	let smtpReplyTo   = $state(untrack(() => data.smtp?.smtp_reply_to ?? ''));
@@ -31,7 +34,8 @@
 
 	// ── Data import / reset state ─────────────────────────────────────────
 	let harvestAccountId = $state(untrack(() => data.smtp?.harvest_account_id ?? ''));
-	let harvestToken     = $state(untrack(() => data.smtp?.harvest_token ?? ''));
+	let harvestToken     = $state('');
+	const harvestTokenSaved = $derived(data.smtp?.has_harvest_token ?? false);
 	let importing   = $state(false);
 	let importOpen  = $state(false);
 	let resetOpen   = $state(false);
@@ -68,7 +72,7 @@
 		smtpHost:      data.smtp?.smtp_host ?? '',
 		smtpPort:      data.smtp?.smtp_port || 587,
 		smtpUser:      data.smtp?.smtp_user ?? '',
-		smtpPass:      data.smtp?.smtp_pass ?? '',
+		smtpPass:      '',
 		smtpFromName:  data.smtp?.smtp_from_name ?? '',
 		smtpFromEmail: data.smtp?.smtp_from_email ?? '',
 		smtpReplyTo:   data.smtp?.smtp_reply_to ?? '',
@@ -92,7 +96,9 @@
 		smtpSavedSnapshot.smtpHost      = smtpHost;
 		smtpSavedSnapshot.smtpPort      = smtpPort;
 		smtpSavedSnapshot.smtpUser      = smtpUser;
-		smtpSavedSnapshot.smtpPass      = smtpPass;
+		if (smtpPass) smtpPassSaved = true;
+		smtpPass = '';
+		smtpSavedSnapshot.smtpPass      = '';
 		smtpSavedSnapshot.smtpFromName  = smtpFromName;
 		smtpSavedSnapshot.smtpFromEmail = smtpFromEmail;
 		smtpSavedSnapshot.smtpReplyTo   = smtpReplyTo;
@@ -210,7 +216,7 @@
 										name="smtp_pass"
 										type={showPass ? 'text' : 'password'}
 										autocomplete="new-password"
-										placeholder="••••••••"
+										placeholder={smtpPassSaved ? 'Saved — leave blank to keep' : '••••••••'}
 										bind:value={smtpPass}
 										class="w-full px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2 pr-16"
 										style="background: var(--color-background); border-color: var(--color-border); color: var(--color-foreground)"
@@ -665,8 +671,8 @@
 										id="harvest-token"
 										name="harvest_token"
 										type="password"
-										placeholder="your-token"
-										required
+										placeholder={harvestTokenSaved ? 'Saved — leave blank to reuse' : 'your-token'}
+										required={!harvestTokenSaved}
 										bind:value={harvestToken}
 										class="w-full text-sm rounded-lg border px-3 py-2 outline-none focus:ring-2"
 										style="background: var(--color-background); border-color: var(--color-border); color: var(--color-foreground)"

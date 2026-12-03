@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { Client } from '$lib/types.js';
 import { InvoiceOpError } from '../invoices.server.js';
 import {
+	emailsOnFile,
 	MCP_PAGE_SIZE,
 	buildOverview,
 	clientTotals,
@@ -400,6 +401,26 @@ describe('getClientDetail', () => {
 			address: '1 Main St\nToronto',
 			currency: 'USD'
 		});
+	});
+});
+
+describe('emailsOnFile', () => {
+	beforeEach(seed);
+
+	it("collects the client's email and its contacts' emails, lowercased", async () => {
+		fake.records('contacts').push(
+			{ id: 'con000000000001', client: 'cliacme00000001', email: ' Ana@Acme.test ' },
+			{ id: 'con000000000002', client: 'cliacme00000001', email: '' },
+			{ id: 'con000000000003', client: 'clibeta00000001', email: 'other@beta.test' }
+		);
+		const client = fake.records('clients').find((c) => c.id === 'cliacme00000001')!;
+		const emails = await emailsOnFile(fake.asPb(), 'cliacme00000001');
+		expect([...emails].sort()).toEqual([String(client.email).toLowerCase(), 'ana@acme.test'].filter(Boolean).sort());
+	});
+
+	it('is empty for a client with no addresses', async () => {
+		fake.records('clients').push({ id: 'clinone00000001', name: 'Nobody', email: '' });
+		expect((await emailsOnFile(fake.asPb(), 'clinone00000001')).size).toBe(0);
 	});
 });
 

@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
 import { env } from '$env/dynamic/private';
 import type { InvoiceStatus, Backup, ConnectedApp } from '$lib/types.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
+import { fromAddress, getSmtpSettings, settingsForBrowser } from '$lib/mail.server.js';
 import type { SmtpSettings } from '$lib/mail.server.js';
 import { advanceCounter } from '$lib/numbering.server.js';
 import {
@@ -51,7 +51,7 @@ export async function load({ url }) {
 	const connectedApps = await listConnectedApps(pb).catch(() => [] as ConnectedApp[]);
 
 	return {
-		smtp,
+		smtp: settingsForBrowser(smtp),
 		hasPassword,
 		clientCount,
 		backups,
@@ -67,11 +67,14 @@ export const actions = {
 		const pb = await getPb();
 		const fd = await request.formData();
 
-		const data: Omit<SmtpSettings, 'id'> = {
+		// The stored password is never sent to the browser, so a blank field
+		// means "keep it". Clearing the username turns SMTP auth off.
+		const newPass = fd.get('smtp_pass')?.toString() ?? '';
+		const data: Partial<Omit<SmtpSettings, 'id'>> = {
 			smtp_host: fd.get('smtp_host')?.toString().trim() ?? '',
 			smtp_port: parseInt(fd.get('smtp_port')?.toString() ?? '587', 10) || 587,
 			smtp_user: fd.get('smtp_user')?.toString().trim() ?? '',
-			smtp_pass: fd.get('smtp_pass')?.toString() ?? '',
+			...(newPass ? { smtp_pass: newPass } : {}),
 			smtp_from_name: fd.get('smtp_from_name')?.toString().trim() ?? '',
 			smtp_from_email: fd.get('smtp_from_email')?.toString().trim() ?? '',
 			smtp_reply_to: fd.get('smtp_reply_to')?.toString().trim() ?? '',
@@ -107,9 +110,7 @@ export const actions = {
 
 		try {
 			const nodemailer = await import('nodemailer');
-			const fromField = smtp.smtp_from_name
-				? `"${smtp.smtp_from_name}" <${smtp.smtp_from_email}>`
-				: smtp.smtp_from_email;
+			const fromField = fromAddress(smtp);
 			const transporter = nodemailer.default.createTransport({
 				host: smtp.smtp_host,
 				port: smtp.smtp_port,
@@ -204,7 +205,10 @@ export const actions = {
 
 		const fd = await request.formData();
 		const accountId = fd.get('harvest_account_id')?.toString().trim() ?? '';
-		const token = fd.get('harvest_token')?.toString().trim() ?? '';
+		// The saved token isn't sent to the browser; a blank field reuses it.
+		const token =
+			fd.get('harvest_token')?.toString().trim() ||
+			((await getSmtpSettings(await getPb()).catch(() => null))?.harvest_token ?? '');
 
 		if (!accountId || !token) {
 			return fail(400, { importError: 'Please provide both your Harvest Account ID and Personal Access Token.' });
@@ -292,7 +296,7 @@ export const actions = {
 		for (const hc of harvestClients) {
 			const email = emailByClientId.get(hc.id) ?? '';
 			try {
-				const existing = await pb.collection('clients').getFirstListItem(`harvest_id = "${hc.id}"`);
+				const existing = await pb.collection('clients').getFirstListItem(pb.filter('harvest_id = {:id}', { id: String(hc.id) }));
 				clientIdMap.set(hc.id, existing.id);
 				if (!existing.email && email) {
 					await pb.collection('clients').update(existing.id, { email });
@@ -325,7 +329,7 @@ export const actions = {
 			if (!pbClientId) continue;
 			const phone = hc.phone_office || hc.phone_mobile || '';
 			try {
-				await pb.collection('contacts').getFirstListItem(`harvest_id = "${hc.id}"`);
+				await pb.collection('contacts').getFirstListItem(pb.filter('harvest_id = {:id}', { id: String(hc.id) }));
 				contactsSkipped++;
 			} catch {
 				try {
@@ -364,7 +368,7 @@ export const actions = {
 
 			let existing: { id: string; status: InvoiceStatus; paid_amount?: number; subject?: string } | null = null;
 			try {
-				existing = await pb.collection('invoices').getFirstListItem(`number = "${hi.number}"`);
+				existing = await pb.collection('invoices').getFirstListItem(pb.filter('number = {:number}', { number: hi.number }));
 			} catch { /* not found → create */ }
 
 			if (existing) {

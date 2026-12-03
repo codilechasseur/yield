@@ -5,11 +5,18 @@
 //
 // The form is a plain (non-enhanced) POST so the browser follows the redirect
 // back to the app itself; load() widens this page's CSP form-action to allow it.
+//
+// load() never redirects, not even to report an error to a registered app:
+// anyone can register a client, so an automatic redirect would let a crafted
+// link bounce a signed-in owner to any site or app handler (RFC 9700 §4.11.2).
+// Errors are shown here, with a button that posts to the action to go back.
 import { fail, redirect } from '@sveltejs/kit';
 import { getPb } from '$lib/pb.server.js';
 import {
 	approveAuthorization,
+	cleanClientName,
 	denyAuthorization,
+	isRecognisedRedirectUri,
 	requestsWriteScope,
 	validateAuthorizeRequest
 } from '$lib/oauth.server.js';
@@ -24,16 +31,27 @@ function destination(redirectUri: string): string {
 export async function load({ url, locals }) {
 	const result = await validateAuthorizeRequest(await getPb(), url.searchParams, url.origin);
 	if (!result.ok) {
-		if (result.redirect) redirect(302, result.redirect);
-		return { error: result.message, clientName: '', destination: '', canRequestWrite: false };
+		if (result.redirect) locals.formActionSource = cspSourceFor(result.redirect);
+		return {
+			error: result.message,
+			clientName: '',
+			destination: '',
+			recognised: false,
+			canRequestWrite: false,
+			// Where "Return to the app" goes; null when the app can't be trusted with the error.
+			returnTo: result.redirect ? destination(result.redirect) : null
+		};
 	}
 
 	locals.formActionSource = cspSourceFor(result.request.redirectUri);
 	return {
 		error: null,
-		clientName: result.request.client.client_name,
+		// Cleaned again here for apps registered before names were cleaned.
+		clientName: cleanClientName(result.request.client.client_name) || 'Unnamed app',
 		destination: destination(result.request.redirectUri),
-		canRequestWrite: requestsWriteScope(result.request.scope)
+		recognised: isRecognisedRedirectUri(result.request.redirectUri),
+		canRequestWrite: requestsWriteScope(result.request.scope),
+		returnTo: null
 	};
 }
 

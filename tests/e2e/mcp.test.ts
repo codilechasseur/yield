@@ -69,6 +69,12 @@ async function startCallbackServer(): Promise<{ redirectUri: string; received: P
 	return { redirectUri: `http://127.0.0.1:${port}/callback`, received, close: () => server.close() };
 }
 
+/** The consent page is showing a request from the app called `name`. */
+async function expectConsentFor(page: Page, name: string) {
+	await expect(page.getByRole('heading', { name: /^Connect an app to / })).toBeVisible();
+	await expect(page.getByText(name, { exact: true })).toBeVisible();
+}
+
 /** Runs the whole connection flow in the browser and returns the token response. */
 async function connect(
 	page: Page,
@@ -82,10 +88,11 @@ async function connect(
 	const callback = await startCallbackServer();
 
 	await page.goto(authorizeUrl(origin, clientId, challenge, 'state-1', callback.redirectUri));
-	await expect(page.getByRole('heading', { name: `Connect ${opts.name}` })).toBeVisible();
+	await expectConsentFor(page, opts.name);
+	// Write access is opt-in.
 	const allowWrite = page.getByLabel('Allow changes');
-	await expect(allowWrite).toBeChecked();
-	if (opts.allowWrite === false) await allowWrite.uncheck();
+	await expect(allowWrite).not.toBeChecked();
+	if (opts.allowWrite !== false) await allowWrite.check();
 	await page.getByRole('button', { name: 'Allow access' }).click();
 
 	const redirect = await callback.received.finally(callback.close);
@@ -168,6 +175,9 @@ test.describe('MCP discovery', () => {
 		const challenge = res.headers()['www-authenticate'];
 		expect(challenge).toMatch(/^Bearer /);
 		expect(challenge).toContain(`resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`);
+		// No scope= hint: MCP clients request exactly that scope, which would
+		// leave them read-only. Without it they ask for scopes_supported.
+		expect(challenge).not.toContain('scope=');
 
 		expect((await mcpPost(request, 'yat_not-a-real-token')).status()).toBe(401);
 	});
@@ -195,6 +205,40 @@ test.describe('OAuth registration and consent', () => {
 		await expect(page.getByRole('alert')).toContainText('isn’t registered');
 	});
 
+	test('a bad request from a registered app is shown, not redirected, until the person chooses to go back', async ({
+		page,
+		request,
+		baseURL
+	}) => {
+		const clientId = await registerApp(request, unique('Bad Request App'));
+		const callback = await startCallbackServer();
+		const params = new URL(authorizeUrl(new URL(baseURL!).origin, clientId, pkce().challenge, 'bad-state', callback.redirectUri), 'http://x').searchParams;
+		params.set('response_type', 'token');
+		await page.goto('/oauth/authorize?' + params);
+
+		await expect(page).toHaveURL(/\/oauth\/authorize\?/);
+		await expect(page.getByRole('heading', { name: 'Can’t connect this app' })).toBeVisible();
+		await expect(page.getByRole('alert')).toContainText('Only the authorization code flow');
+		await page.getByRole('button', { name: /^Return to 127\.0\.0\.1:\d+$/ }).click();
+
+		const redirect = await callback.received.finally(callback.close);
+		expect(redirect.searchParams.get('error')).toBe('unsupported_response_type');
+		expect(redirect.searchParams.get('state')).toBe('bad-state');
+	});
+
+	test('an app Yield doesn’t recognise is flagged, with its return address up front', async ({ page, request, baseURL }) => {
+		const name = unique('Claude');
+		const res = await request.post('/oauth/register', {
+			data: { client_name: name, redirect_uris: ['https://claude-ai.example/cb'], token_endpoint_auth_method: 'none' }
+		});
+		const { client_id } = await res.json();
+		await page.goto(authorizeUrl(new URL(baseURL!).origin, client_id, pkce().challenge, 's', 'https://claude-ai.example/cb'));
+		await expectConsentFor(page, name);
+		await expect(page.getByRole('definition').filter({ hasText: 'claude-ai.example' })).toBeVisible();
+		await expect(page.getByRole('note')).toContainText('doesn’t recognise this app');
+		await expect(page.getByLabel('Allow changes')).not.toBeChecked();
+	});
+
 	test('declining sends access_denied back to the app', async ({ page, request, baseURL }) => {
 		const name = unique('Declined App');
 		const clientId = await registerApp(request, name);
@@ -204,7 +248,9 @@ test.describe('OAuth registration and consent', () => {
 			if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
 		});
 		await page.goto(authorizeUrl(new URL(baseURL!).origin, clientId, pkce().challenge, 'deny-state', callback.redirectUri));
-		await expect(page.getByRole('heading', { name: `Connect ${name}` })).toBeVisible();
+		await expectConsentFor(page, name);
+		// A loopback app (on this device) isn't flagged as unrecognised.
+		await expect(page.getByRole('note')).toHaveCount(0);
 		expect(violations).toEqual([]);
 		await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -227,7 +273,7 @@ test.describe('OAuth registration and consent', () => {
 			await page.getByLabel('Password', { exact: true }).fill(TEST_PASSWORD);
 			await page.getByRole('button', { name: /Sign in/i }).click();
 
-			await expect(page.getByRole('heading', { name: `Connect ${name}` })).toBeVisible();
+			await expectConsentFor(page, name);
 			await page.getByRole('button', { name: 'Allow access' }).click();
 			expect((await callback.received.finally(callback.close)).searchParams.get('code')).toMatch(/^yac_/);
 		});

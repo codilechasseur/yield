@@ -76,14 +76,37 @@ const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const BASE_LOCKOUT_MS = 15 * 60 * 1000;
 const MAX_LOCKOUT_MS = 24 * 60 * 60 * 1000;
 
+/** How long to wait when the remaining attempts are all in flight already. */
+export const LOGIN_BUSY_RETRY_MS = 5_000;
+
 interface LoginAttempts {
 	failures: number;
 	windowStart: number;
 	lockedUntil: number;
 	lockouts: number;
+	/** Attempts started (see beginLoginAttempt) but not yet finished. */
+	inFlight: number;
 }
 
 const loginAttempts = new Map<string, LoginAttempts>();
+let loginAttemptsPrunedAt = 0;
+
+function loginEntry(key: string, now: number): LoginAttempts {
+	if (now - loginAttemptsPrunedAt >= 60_000) {
+		loginAttemptsPrunedAt = now;
+		pruneLoginAttempts(now);
+	}
+	let entry = loginAttempts.get(key);
+	if (!entry) {
+		entry = { failures: 0, windowStart: now, lockedUntil: 0, lockouts: 0, inFlight: 0 };
+		loginAttempts.set(key, entry);
+	}
+	if (now - entry.windowStart > FAILURE_WINDOW_MS) {
+		entry.failures = 0;
+		entry.windowStart = now;
+	}
+	return entry;
+}
 
 /** Returns 0 if a login attempt is allowed, otherwise milliseconds until it is. */
 export function loginRetryAfterMs(key: string): number {
@@ -92,18 +115,32 @@ export function loginRetryAfterMs(key: string): number {
 	return Math.max(0, entry.lockedUntil - Date.now());
 }
 
+/**
+ * Starts a login attempt for `key`, synchronously, before any `await`.
+ * Returns 0 when it may go ahead — then exactly one of recordLoginFailure,
+ * clearLoginFailures or endLoginAttempt must follow — or milliseconds until
+ * one may. Attempts still being checked count against the limit, so firing
+ * many requests at once can't get more guesses than the limit allows.
+ */
+export function beginLoginAttempt(key: string): number {
+	const now = Date.now();
+	const entry = loginEntry(key, now);
+	if (entry.lockedUntil > now) return entry.lockedUntil - now;
+	if (entry.failures + entry.inFlight >= MAX_LOGIN_FAILURES) return LOGIN_BUSY_RETRY_MS;
+	entry.inFlight += 1;
+	return 0;
+}
+
+/** Ends an attempt that neither failed nor succeeded (e.g. the database was unreachable). */
+export function endLoginAttempt(key: string): void {
+	const entry = loginAttempts.get(key);
+	if (entry && entry.inFlight > 0) entry.inFlight -= 1;
+}
+
 export function recordLoginFailure(key: string): void {
 	const now = Date.now();
-	pruneLoginAttempts(now);
-	let entry = loginAttempts.get(key);
-	if (!entry) {
-		entry = { failures: 0, windowStart: now, lockedUntil: 0, lockouts: 0 };
-		loginAttempts.set(key, entry);
-	}
-	if (now - entry.windowStart > FAILURE_WINDOW_MS) {
-		entry.failures = 0;
-		entry.windowStart = now;
-	}
+	endLoginAttempt(key);
+	const entry = loginEntry(key, now);
 	entry.failures += 1;
 	if (entry.failures >= MAX_LOGIN_FAILURES) {
 		entry.lockedUntil = now + Math.min(BASE_LOCKOUT_MS * 2 ** entry.lockouts, MAX_LOCKOUT_MS);

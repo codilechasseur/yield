@@ -282,11 +282,28 @@ export async function emailInvoice(
 }
 
 /** Deletes an invoice, but only while it's a draft (never one a client has seen). */
+/**
+ * Deletes an invoice that never left draft: never emailed, never given another
+ * status, no payments. Checking the history, not just the status, stops a
+ * sent invoice being set back to draft and then deleted.
+ */
 export async function deleteDraftInvoice(pb: PocketBase, invoiceId: string): Promise<void> {
-	const current = await pb.collection('invoices').getOne<Invoice>(invoiceId, { fields: 'status,number' });
+	const current = await pb.collection('invoices').getOne<Invoice>(invoiceId, { fields: 'status,number,paid_amount' });
 	if (current.status !== 'draft') {
 		throw new InvoiceOpError(
-			`Invoice ${current.number} is ${current.status}, not a draft. Only drafts can be deleted this way — change its status first or delete it in Yield.`
+			`Invoice ${current.number} is ${current.status}, not a draft. Only drafts can be deleted this way; delete it in Yield if you're sure.`
+		);
+	}
+	const history = await pb.collection('invoice_logs').getList(1, 1, {
+		filter: pb.filter(
+			'invoice = {:id} && (action = "email_sent" || action = "payment_recorded" || action = "status_changed")',
+			{ id: invoiceId }
+		),
+		fields: 'id'
+	});
+	if (history.totalItems > 0 || (current.paid_amount ?? 0) > 0) {
+		throw new InvoiceOpError(
+			`Invoice ${current.number} has been sent, paid or had its status changed before, so it can't be deleted this way; delete it in Yield if you're sure.`
 		);
 	}
 	await pb.collection('invoices').delete(invoiceId);

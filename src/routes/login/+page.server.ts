@@ -8,10 +8,13 @@ import {
 	destroySession,
 	readPasswordHash,
 	safeRedirectPath,
+	beginLoginAttempt,
+	endLoginAttempt,
 	loginRetryAfterMs,
 	recordLoginFailure,
 	clearLoginFailures
 } from '$lib/auth.server.js';
+import { rateLimitKey } from '$lib/security.server.js';
 
 // The auth hook only serves /login once a password exists, and sets
 // locals.authed from the session cookie.
@@ -29,28 +32,26 @@ function retryMessage(ms: number): string {
 
 export const actions = {
 	login: async ({ request, cookies, url, getClientAddress }) => {
+		let next: string | null = null;
 		// Behind a reverse proxy, set ADDRESS_HEADER (e.g. X-Forwarded-For) so this
-		// is the real client IP rather than the proxy's. adapter-node throws when
-		// that header is missing (a request that bypassed the proxy) — those share
-		// one bucket.
-		let clientKey: string;
-		try {
-			clientKey = getClientAddress();
-		} catch {
-			clientKey = 'unknown';
-		}
-		const retryAfter = loginRetryAfterMs(clientKey);
+		// is the real client IP rather than the proxy's.
+		const clientKey = rateLimitKey(getClientAddress);
+		// Reserved before the first await, so concurrent requests can't all slip
+		// past the limit before any failure is recorded.
+		const retryAfter = beginLoginAttempt(clientKey);
 		if (retryAfter > 0) {
 			return fail(429, { error: retryMessage(retryAfter) });
 		}
 
-		const fd = await request.formData();
-		const password = fd.get('password')?.toString() ?? '';
-
+		let password: string;
 		let passwordHash: string | null;
 		try {
+			const fd = await request.formData();
+			password = fd.get('password')?.toString() ?? '';
+			next = fd.get('next')?.toString() || null;
 			passwordHash = await readPasswordHash(await getPb());
 		} catch {
+			endLoginAttempt(clientKey);
 			return fail(503, { error: 'Could not verify password. Try again.' });
 		}
 
@@ -66,7 +67,7 @@ export const actions = {
 		const token = createSession();
 		cookies.set(SESSION_COOKIE, token, sessionCookieOptions(url));
 
-		redirect(302, safeRedirectPath(fd.get('next')?.toString() || url.searchParams.get('next')));
+		redirect(302, safeRedirectPath(next || url.searchParams.get('next')));
 	},
 
 	logout: async ({ cookies }) => {

@@ -18,8 +18,8 @@ export async function load({ url }) {
 
 	const filters: string[] = [];
 	if (q) filters.push(pb.filter('(number ~ {:q} || subject ~ {:q} || client.name ~ {:q})', { q }));
-	if (status) filters.push(`status = "${status}"`);
-	if (clientId) filters.push(`client = "${clientId}"`);
+	if (status) filters.push(pb.filter('status = {:status}', { status }));
+	if (clientId) filters.push(pb.filter('client = {:clientId}', { clientId }));
 	if (yearParam) {
 		const pad = (n: number) => String(n).padStart(2, '0');
 		if (monthParam >= 1 && monthParam <= 12) {

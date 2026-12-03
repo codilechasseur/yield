@@ -14,8 +14,8 @@ export async function load({ url }) {
 	const page = Math.max(1, parseInt(url.searchParams.get('page') || '1'));
 
 	const filters: string[] = [];
-	if (status && status !== 'expired') filters.push(`status = "${status}"`);
-	if (clientId) filters.push(`client = "${clientId}"`);
+	if (status && status !== 'expired') filters.push(pb.filter('status = {:status}', { status }));
+	if (clientId) filters.push(pb.filter('client = {:clientId}', { clientId }));
 	const filter = filters.join(' && ');
 
 	const [estimatesResult, clients] = await Promise.all([

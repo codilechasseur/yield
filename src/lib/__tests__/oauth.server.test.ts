@@ -20,6 +20,10 @@ import {
 	hashSecret,
 	isAllowedRedirectUri,
 	issueAuthorizationCode,
+	isRecognisedRedirectUri,
+	cleanClientName,
+	removeUnusedClients,
+	UNUSED_CLIENT_MAX_AGE_MS,
 	listConnectedApps,
 	mcpResourceUrl,
 	pkceChallenge,
@@ -219,6 +223,56 @@ describe('isAllowedRedirectUri', () => {
 			expect(isAllowedRedirectUri(uri)).toBe(false);
 		}
 	});
+
+	it('refuses Windows protocol handlers that launch local tools', () => {
+		for (const uri of ['ms-msdt:/id PCWDiagnostic', 'search-ms:query=x', 'search:query=x', 'ms-officecmd:{}', 'ms-appinstaller:?source=x']) {
+			expect(isAllowedRedirectUri(uri)).toBe(false);
+		}
+	});
+
+	it('refuses https hosts with wildcard or punctuation the URL parser lets through', () => {
+		for (const uri of ['https://*/cb', 'https://*.example.com/cb', 'https://a;b/cb', 'https://a,b/cb', "https://a'b/cb"]) {
+			expect(isAllowedRedirectUri(uri)).toBe(false);
+		}
+		expect(isAllowedRedirectUri('https://xn--bcher-kva.example/cb')).toBe(true);
+		expect(isAllowedRedirectUri('https://bücher.example/cb')).toBe(true); // parsed to punycode
+		expect(isAllowedRedirectUri('https://[2001:db8::1]:8443/cb')).toBe(true);
+	});
+});
+
+describe('isRecognisedRedirectUri', () => {
+	it("recognises Claude's callbacks and loopback addresses", () => {
+		expect(isRecognisedRedirectUri('https://claude.ai/api/mcp/auth_callback')).toBe(true);
+		expect(isRecognisedRedirectUri('https://claude.com/api/mcp/auth_callback')).toBe(true);
+		expect(isRecognisedRedirectUri('http://localhost:53682/callback')).toBe(true);
+		expect(isRecognisedRedirectUri('http://127.0.0.1/cb')).toBe(true);
+	});
+
+	it('does not recognise look-alikes or other paths on a known host', () => {
+		for (const uri of [
+			'https://claude.ai/redirect?to=evil',
+			'https://claude.ai/api/mcp/auth_callback/x',
+			'https://claude-ai.app/api/mcp/auth_callback',
+			'https://localhost/cb',
+			'cursor://anysphere/cb',
+			'not a url'
+		]) {
+			expect(isRecognisedRedirectUri(uri)).toBe(false);
+		}
+	});
+});
+
+describe('cleanClientName', () => {
+	it('removes control and bidi formatting characters and collapses whitespace', () => {
+		expect(cleanClientName('  Claude\u202E  evil\u0000\n\tApp\u200B ')).toBe('Claude evil App');
+	});
+
+	it('caps the length and tolerates non-strings', () => {
+		expect(cleanClientName('x'.repeat(300))).toHaveLength(100);
+		expect(cleanClientName(42)).toBe('');
+		expect(cleanClientName(undefined)).toBe('');
+		expect(cleanClientName('\u202E\u200F')).toBe('');
+	});
 });
 
 describe('redirectUriMatches', () => {
@@ -270,6 +324,22 @@ describe('allowClientRegistration', () => {
 		at(T0 + 60 * 60 * 1000);
 		expect(allowClientRegistration('1.2.3.4')).toBe(true);
 	});
+
+	it('frees up after the window even between sweeps', () => {
+		at(T0);
+		allowClientRegistration('9.9.9.9'); // sweeps now; the next sweep is a minute away
+		for (let i = 0; i < 20; i++) allowClientRegistration('1.2.3.4');
+		at(T0 + 60 * 60 * 1000 + 30_000);
+		expect(allowClientRegistration('1.2.3.4')).toBe(true);
+	});
+
+	it('keeps tracking a busy address while a flood of new ones evicts the oldest', () => {
+		at(T0);
+		for (let i = 0; i < 20; i++) allowClientRegistration('1.2.3.4');
+		for (let i = 0; i < 10_001; i++) allowClientRegistration(`10.0.${i >> 8}.${i & 255}`);
+		// The flood pushed 1.2.3.4 out, so it starts afresh: bounded memory wins over history.
+		expect(allowClientRegistration('1.2.3.4')).toBe(true);
+	});
 });
 
 describe('registerClient', () => {
@@ -301,6 +371,11 @@ describe('registerClient', () => {
 		expect(reg.client_name).toHaveLength(100);
 	});
 
+	it('strips bidi overrides from the name and falls back when nothing is left', async () => {
+		expect((await registerClient(fake.asPb(), { client_name: 'Cla\u202Eude', redirect_uris: [REDIRECT] })).client_name).toBe('Claude');
+		expect((await registerClient(fake.asPb(), { client_name: '\u202E', redirect_uris: [REDIRECT] })).client_name).toBe('Unnamed app');
+	});
+
 	it.each([
 		['a non-object body', null],
 		['an array body', []],
@@ -319,9 +394,57 @@ describe('registerClient', () => {
 		expect(fake.records('oauth_clients')).toHaveLength(0);
 	});
 
-	it('refuses new clients once the cap is reached', async () => {
-		for (let i = 0; i < MAX_OAUTH_CLIENTS; i++) fake.records('oauth_clients').push({ id: `c${String(i).padStart(14, '0')}` });
+	const pbTime = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+	const fillClients = (createdAt: number) => {
+		for (let i = 0; i < MAX_OAUTH_CLIENTS; i++) {
+			fake.records('oauth_clients').push({ id: `c${String(i).padStart(14, '0')}`, created: pbTime(createdAt + i) });
+		}
+	};
+
+	it('refuses new clients once the cap is reached by recent registrations', async () => {
+		at(T0);
+		fillClients(T0 - UNUSED_CLIENT_MAX_AGE_MS + 1000);
 		await expectFlowError(registerClient(fake.asPb(), { redirect_uris: [REDIRECT] }), 'invalid_client_metadata');
+		expect(fake.records('oauth_clients')).toHaveLength(MAX_OAUTH_CLIENTS);
+	});
+
+	it('makes room at the cap by removing the oldest abandoned client', async () => {
+		at(T0);
+		fillClients(T0 - 60 * 60 * 1000);
+		const reg = await registerClient(fake.asPb(), { redirect_uris: [REDIRECT] });
+		const ids = fake.records('oauth_clients').map((c) => c.id);
+		expect(ids).toHaveLength(MAX_OAUTH_CLIENTS);
+		expect(ids).not.toContain('c00000000000000');
+		expect(ids).toContain(reg.client_id);
+	});
+
+	it('refuses at the cap when every old client is in use', async () => {
+		at(T0);
+		fillClients(T0 - 60 * 60 * 1000);
+		for (const c of fake.records('oauth_clients')) {
+			fake.records('oauth_grants').push({ id: `g${String(c.id).slice(1)}`, client: c.id });
+		}
+		await expectFlowError(registerClient(fake.asPb(), { redirect_uris: [REDIRECT] }), 'invalid_client_metadata');
+	});
+});
+
+describe('removeUnusedClients', () => {
+	const pbTime = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+
+	it('skips clients with a grant, a pending code or a recent registration', async () => {
+		at(T0);
+		const old = pbTime(T0 - 60 * 60 * 1000);
+		fake.records('oauth_clients').push(
+			{ id: 'cgranted0000001', created: old },
+			{ id: 'cpending0000001', created: old },
+			{ id: 'crecent00000001', created: pbTime(T0 - 1000) },
+			{ id: 'cabandoned00001', created: pbTime(T0 - 30 * 60 * 1000) }
+		);
+		fake.records('oauth_grants').push({ id: 'g00000000000001', client: 'cgranted0000001' });
+		issueAuthorizationCode({ clientId: 'cpending0000001', redirectUri: REDIRECT, codeChallenge: 'x', scope: SCOPE_READ, resource: RESOURCE });
+
+		expect(await removeUnusedClients(fake.asPb(), 2)).toBe(false);
+		expect(fake.records('oauth_clients').map((c) => c.id)).toEqual(['cgranted0000001', 'cpending0000001', 'crecent00000001']);
 	});
 });
 

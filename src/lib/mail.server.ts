@@ -130,6 +130,23 @@ export function fromAddress(smtp: Pick<SmtpSettings, 'smtp_from_name' | 'smtp_fr
 		: smtp.smtp_from_email;
 }
 
+/** Settings as sent to the browser: no stored secrets, only whether each one is set. */
+export type BrowserSettings = Omit<SmtpSettings, 'smtp_pass' | 'harvest_token' | 'app_password_hash'> & {
+	has_smtp_pass: boolean;
+	has_harvest_token: boolean;
+};
+
+/**
+ * Strips the SMTP password, Harvest token and app password hash from settings
+ * before a `load` returns them. Page data is serialized into the HTML and
+ * `__data.json`, so anything left in would be readable by script on the page.
+ */
+export function settingsForBrowser(settings: SmtpSettings | null): BrowserSettings | null {
+	if (!settings) return null;
+	const { smtp_pass, harvest_token, app_password_hash: _hash, ...rest } = settings;
+	return { ...rest, has_smtp_pass: Boolean(smtp_pass), has_harvest_token: Boolean(harvest_token) };
+}
+
 /** Plain-text email body → minimal HTML, escaping each line. */
 export function emailBodyHtml(text: string): string {
 	return text

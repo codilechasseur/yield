@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
 import { getSmtpSettings, buildLogoUrl } from '$lib/mail.server.js';
 import { getPb, pbUrl } from '$lib/pb.server.js';
+import { uploadedImageHeaders } from '$lib/security.server.js';
 
 /**
  * Serves the uploaded company logo (invoice/estimate PDF header) by proxying
@@ -23,10 +24,7 @@ export async function GET() {
 	if (!res.ok) throw error(404, 'Company logo file not found');
 
 	return new Response(res.body, {
-		headers: {
-			'Content-Type': res.headers.get('Content-Type') ?? 'image/png',
-			// The settings page cache-busts via ?v=<filename>.
-			'Cache-Control': 'public, max-age=86400, immutable'
-		}
+		// The settings page cache-busts via ?v=<filename>.
+		headers: uploadedImageHeaders(res.headers.get('Content-Type'), 'public, max-age=86400, immutable')
 	});
 }

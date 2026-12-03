@@ -9,7 +9,8 @@ vi.mock('$env/dynamic/private', () => ({ env: { PB_URL: 'http://pb.test:8090' } 
 vi.mock('nodemailer', () => ({ default: { createTransport: vi.fn() } }));
 vi.mock('puppeteer', () => ({ default: { launch: vi.fn() } }));
 
-import { asIssued, buildLogoUrl, buildInvoiceHtml, buildEstimateHtml, DEFAULT_ESTIMATE_EMAIL_SUBJECT, getSmtpSettings, sendInvoiceEmail, subjectVars, interpolateEmailTemplate, DEFAULT_EMAIL_SUBJECT, fromAddress, emailBodyHtml, emailBody } from '../mail.server.js';
+import { asIssued, buildLogoUrl, buildInvoiceHtml, buildEstimateHtml, DEFAULT_ESTIMATE_EMAIL_SUBJECT, getSmtpSettings, sendInvoiceEmail, subjectVars, interpolateEmailTemplate, DEFAULT_EMAIL_SUBJECT, fromAddress, emailBodyHtml, emailBody, settingsForBrowser } from '../mail.server.js';
+import type { SmtpSettings } from '../mail.server.js';
 import type { Invoice, InvoiceItem, Client, Estimate, EstimateItem } from '../types.js';
 import { extractPdfFooter } from '../pdf.server.js';
 
@@ -621,6 +622,48 @@ describe('fromAddress', () => {
 
 	it('returns the bare email when no From name is set', () => {
 		expect(fromAddress({ smtp_from_name: '', smtp_from_email: 'a@example.com' })).toBe('a@example.com');
+	});
+});
+
+describe('settingsForBrowser', () => {
+	const stored = {
+		id: 'set1',
+		smtp_host: 'smtp.example.com',
+		smtp_user: 'mailer',
+		smtp_pass: 'hunter2',
+		harvest_account_id: '123',
+		harvest_token: 'hv-secret',
+		app_password_hash: 'scrypt$abc$def',
+		company_name: 'Acme'
+	} as unknown as SmtpSettings;
+
+	it('drops the SMTP password, Harvest token and password hash', () => {
+		const view = settingsForBrowser(stored)!;
+		expect(view).not.toHaveProperty('smtp_pass');
+		expect(view).not.toHaveProperty('harvest_token');
+		expect(view).not.toHaveProperty('app_password_hash');
+		expect(JSON.stringify(view)).not.toMatch(/hunter2|hv-secret|scrypt/);
+	});
+
+	it('keeps every other field and reports which secrets are set', () => {
+		expect(settingsForBrowser(stored)).toEqual({
+			id: 'set1',
+			smtp_host: 'smtp.example.com',
+			smtp_user: 'mailer',
+			harvest_account_id: '123',
+			company_name: 'Acme',
+			has_smtp_pass: true,
+			has_harvest_token: true
+		});
+	});
+
+	it('reports empty or missing secrets as not set', () => {
+		const view = settingsForBrowser({ ...stored, smtp_pass: '', harvest_token: undefined });
+		expect(view).toMatchObject({ has_smtp_pass: false, has_harvest_token: false });
+	});
+
+	it('returns null when there are no settings', () => {
+		expect(settingsForBrowser(null)).toBeNull();
 	});
 });
 

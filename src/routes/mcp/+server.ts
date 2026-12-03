@@ -28,6 +28,9 @@ const verifier = {
 	async verifyAccessToken(token: string) {
 		const info = await verifyAccessToken(await getPb(), token);
 		if (!info) throw new OAuthError(OAuthErrorCode.InvalidToken, 'The access token is invalid or has expired.');
+		if (!info.scopes.includes(SCOPE_READ)) {
+			throw new OAuthError(OAuthErrorCode.InsufficientScope, 'The access token does not grant yield:read.');
+		}
 		return {
 			token,
 			clientId: info.clientId,
@@ -40,9 +43,12 @@ const verifier = {
 
 const handle: RequestHandler = async ({ request, url }) => {
 	const resource = new URL(mcpResourceUrl(url.origin));
+	// No requiredScopes: they'd go into the 401 challenge as scope="yield:read",
+	// and MCP clients request exactly the challenge's scope — so they'd never
+	// offer write access. Without it they request scopes_supported from the
+	// resource metadata, and the verifier above checks yield:read.
 	const auth = await requireBearerAuth({
 		verifier,
-		requiredScopes: [SCOPE_READ],
 		resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(resource),
 		expectedResource: resource
 	})(request);

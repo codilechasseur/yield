@@ -109,6 +109,10 @@ Use `pb.collection(...).getList(page, PER_PAGE, { sort, filter })` (not `getFull
 - The PDF endpoint lives at `src/routes/api/invoice/[id]/pdf/+server.ts`; PDF rendering itself is shared via `htmlToPdf()`
 - `SmtpSettings` type is defined in `$lib/mail.server.ts`, not in `$lib/types.ts` — this is intentional because it is server-only
 - **CSRF:** SvelteKit's built-in origin check is off (`csrf.trustedOrigins: ['*']` in `svelte.config.js`) because it can't exempt one path. `hooks.server.ts` applies the same rule via `isForbiddenCrossSiteForm()` from `$lib/security.server.ts`. Only add a path to `CROSS_SITE_FORM_PATHS` if it authenticates without cookies (today: `/oauth/token`)
+- **JSON endpoints** that act on the cookie session must return 415 unless `isJsonRequest(request)`: `request.json()` parses any body, and a body with no Content-Type escapes both CSRF checks
+- **Settings in page data:** pass settings through `settingsForBrowser()` from `$lib/mail.server.ts` before returning them from a `load`. It drops `smtp_pass`, `harvest_token` and `app_password_hash` and adds `has_*` flags. Secret inputs start blank, and a blank submit keeps the stored value
+- **Uploaded files served from Yield's origin** (logo, favicon) use `uploadedImageHeaders()`: SVG can carry script, so they need the sandbox CSP that PocketBase would have sent
+- **Rate limits** key on `rateLimitKey(getClientAddress)` from `$lib/security.server.ts` (IPv6 grouped by /64; `'unknown'` when the proxy header is missing)
 
 ## MCP server and OAuth (AI assistants)
 
@@ -121,6 +125,10 @@ Use `pb.collection(...).getList(page, PER_PAGE, { sort, filter })` (not `getFull
 - Look-ups by name or number and read models for tools live in `$lib/mcp-data.server.ts`
 - The consent page's form redirects to the connecting app, which CSP `form-action 'self'` would block. Its `load` sets `locals.formActionSource`, and the hook adds that source to the response's CSP. The form must stay a plain (non-`use:enhance`) POST
 - `oauth_clients` and `oauth_grants` are defined in both `pb_schema.json` and `pb_migrations/1792300000_create_oauth_collections.js`
+- The consent page never redirects from `load`, not even to report an error: anyone can register a client, so that would be an open redirect. Errors offer a "Return to" button that posts to the action
+- Client names are self-chosen and cleaned with `cleanClientName()`. The consent page leads with the redirect host and flags anything `isRecognisedRedirectUri()` doesn't know. "Allow changes" starts unticked
+- Don't pass `requiredScopes` to `requireBearerAuth` on `/mcp`: it goes into the 401 challenge, and MCP clients request exactly that scope, so they'd never get write access
+- `send_invoice` only emails addresses on file for the client (`emailsOnFile`), so a prompt-injected assistant can't send data elsewhere
 
 ### Testing multi-collection server logic
 `src/lib/__tests__/fake-pb.ts` is an in-memory PocketBase stand-in. It evaluates real filter strings (built with the SDK's `pb.filter`), sorts, paginates, expands relations and back-relations (`x_via_y`), enforces unique fields and throws 404s. Use it instead of hand-rolled mocks when code touches several collections. Use `fake.fail('collection', 'method')` for error paths, and register new relation/unique fields in its `RELATIONS`/`UNIQUE` maps.

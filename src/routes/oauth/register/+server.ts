@@ -5,12 +5,12 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getPb } from '$lib/pb.server.js';
 import { OAuthFlowError, allowClientRegistration, registerClient } from '$lib/oauth.server.js';
-import { corsPreflight, withCors } from '$lib/security.server.js';
+import { corsPreflight, rateLimitKey, withCors } from '$lib/security.server.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
-	if (!allowClientRegistration(getClientAddress())) {
+	if (!allowClientRegistration(rateLimitKey(getClientAddress))) {
 		return withCors(
 			json(
 				{ error: 'temporarily_unavailable', error_description: 'Too many registrations. Try again later.' },

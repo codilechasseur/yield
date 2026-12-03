@@ -1,4 +1,5 @@
 // Request-level protections that SvelteKit's config can't express per route.
+import { isIPv6 } from 'node:net';
 
 /**
  * Content types a browser form can submit cross-site without a CORS preflight,
@@ -45,6 +46,74 @@ export function isForbiddenCrossSiteForm(request: Request, url: URL): boolean {
 }
 
 /**
+ * True when the request body is declared as JSON. Cookie-authenticated JSON
+ * endpoints must check this before `request.json()`: that parses any body,
+ * and a POST with no Content-Type (e.g. a Blob body) is a CORS "simple"
+ * request that neither this module's form check nor SvelteKit's covers. A
+ * cross-site page can't send `application/json` without a preflight, which
+ * fails because these endpoints send no CORS headers.
+ */
+export function isJsonRequest(request: Request): boolean {
+	const type = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+	return type === 'application/json';
+}
+
+/**
+ * The key a client is rate-limited under: its IP address, with IPv6 grouped
+ * by /64 (one subscriber's allocation, which they can rotate through freely)
+ * and IPv4-mapped IPv6 reduced to plain IPv4. `getClientAddress` throws when
+ * ADDRESS_HEADER is set but the request lacks it (it bypassed the proxy);
+ * those requests share the 'unknown' key.
+ */
+export function rateLimitKey(getClientAddress: () => string): string {
+	let address: string;
+	try {
+		address = getClientAddress();
+	} catch {
+		return 'unknown';
+	}
+	const bare = address.split('%', 1)[0]; // drop an IPv6 zone id
+	if (!isIPv6(bare)) return address;
+	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(bare);
+	if (mapped) return mapped[1];
+	const [head, tail = ''] = bare.split('::');
+	const groups = (part: string) => (part ? part.split(':') : []);
+	const width = (parts: string[]) => parts.reduce((n, p) => n + (p.includes('.') ? 2 : 1), 0);
+	const headGroups = groups(head);
+	const tailGroups = bare.includes('::') ? groups(tail) : [];
+	const zeros = Array(Math.max(0, 8 - width(headGroups) - width(tailGroups))).fill('0');
+	const full = [...headGroups, ...zeros, ...tailGroups];
+	return full.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
+}
+
+/**
+ * CSP for an uploaded image served from Yield's own origin (logo, favicon).
+ * These may be SVG, which can carry script: opened directly rather than via
+ * `<img>`, the sandbox stops it running as Yield. PocketBase sends the same
+ * policy with its own file responses; the proxy routes must restate it.
+ */
+export const UPLOADED_IMAGE_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox";
+
+/** Response headers for an uploaded image proxied from PocketBase. */
+export function uploadedImageHeaders(contentType: string | null, cacheControl: string): Record<string, string> {
+	return {
+		'Content-Type': contentType || 'image/png',
+		'Content-Security-Policy': UPLOADED_IMAGE_CSP,
+		'X-Content-Type-Options': 'nosniff',
+		'Cache-Control': cacheControl
+	};
+}
+
+/**
+ * True for a path that starts with `//`. No Yield route needs one, and
+ * SvelteKit 2's enhanced forms can turn such a path into a protocol-relative
+ * (off-site) URL (GHSA-pfhg-q3qv-9q6r), so the hook refuses them outright.
+ */
+export function isProtocolRelativePath(url: URL): boolean {
+	return url.pathname.startsWith('//');
+}
+
+/**
  * CORS headers for the endpoints MCP clients call directly: /mcp, the OAuth
  * register/token endpoints and the discovery documents. They authenticate with
  * bearer tokens, PKCE or client credentials — never cookies — so allowing any
@@ -83,7 +152,11 @@ export function cspSourceFor(redirectUri: string): string | null {
 	} catch {
 		return null;
 	}
-	if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin;
+	if (url.protocol === 'http:' || url.protocol === 'https:') {
+		// Only plain hosts: the parser accepts `*` and `;`, which would widen or
+		// split the policy this source is inserted into.
+		return /^(?:[a-z0-9-]+\.)*[a-z0-9-]+$|^\[[0-9a-f:.]+\]$/.test(url.hostname) ? url.origin : null;
+	}
 	return /^[a-z][a-z0-9+.-]*:$/.test(url.protocol) ? url.protocol : null;
 }
 

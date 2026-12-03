@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
 import { getSmtpSettings, buildLogoUrl } from '$lib/mail.server.js';
 import { getPb, pbUrl } from '$lib/pb.server.js';
+import { uploadedImageHeaders } from '$lib/security.server.js';
 
 /**
  * Serves the uploaded app logo (UI chrome branding — distinct from the
@@ -21,10 +22,7 @@ export async function GET() {
 	if (!res.ok) throw error(404, 'App logo file not found');
 
 	return new Response(res.body, {
-		headers: {
-			'Content-Type': res.headers.get('Content-Type') ?? 'image/png',
-			// The layout cache-busts via ?v=<filename>, so long-lived caching is safe.
-			'Cache-Control': 'public, max-age=86400, immutable'
-		}
+		// The layout cache-busts via ?v=<filename>, so long-lived caching is safe.
+		headers: uploadedImageHeaders(res.headers.get('Content-Type'), 'public, max-age=86400, immutable')
 	});
 }

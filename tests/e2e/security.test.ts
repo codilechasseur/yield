@@ -144,3 +144,39 @@ test.describe('Cross-site form posts', () => {
 		expect(await res.json()).toMatchObject({ error: 'invalid_client' });
 	});
 });
+
+test.describe('JSON endpoints', () => {
+	test('refuse a body not declared as application/json', async ({ request }) => {
+		// A cross-site page can send this without a CORS preflight (e.g. a Blob
+		// body), and request.json() would happily parse it.
+		const res = await request.post('/api/clients', {
+			headers: { 'Content-Type': 'application/octet-stream' },
+			data: Buffer.from(JSON.stringify({ name: 'Forged Client' }))
+		});
+		expect(res.status()).toBe(415);
+		const clients = await (await request.get('/api/clients')).json();
+		expect(clients.clients.map((c: { name: string }) => c.name)).not.toContain('Forged Client');
+	});
+});
+
+test.describe('Protocol-relative paths', () => {
+	test('are refused before routing', async ({ request, baseURL }) => {
+		const res = await request.get(`${new URL(baseURL!).origin}//evil.example/login`, { maxRedirects: 0 });
+		expect(res.status()).toBe(404);
+	});
+});
+
+test.describe('Settings page data', () => {
+	test('never includes stored secrets', async ({ request }) => {
+		for (const path of ['/settings/__data.json', '/settings/system/__data.json']) {
+			const res = await request.get(path);
+			expect(res.status(), path).toBe(200);
+			const body = await res.text();
+			// A password is set (auth.setup.ts), so the hash used to appear here.
+			expect(body, path).toContain('has_smtp_pass');
+			for (const key of ['"smtp_pass"', '"harvest_token"', '"app_password_hash"']) {
+				expect(body, `${path} ${key}`).not.toContain(key);
+			}
+		}
+	});
+});

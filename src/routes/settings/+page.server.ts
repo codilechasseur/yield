@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import { getSmtpSettings, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY } from '$lib/mail.server.js';
+import { getSmtpSettings, settingsForBrowser, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY } from '$lib/mail.server.js';
 import { PRESETS, FONTS } from '$lib/presets.js';
 import { getPb } from '$lib/pb.server.js';
 
@@ -11,7 +11,7 @@ export async function load() {
 	// Proxied through the app — the browser can't necessarily reach PB_URL
 	// directly (e.g. internal docker hostname). ?v= busts caches on re-upload.
 	const logoUrl = smtp?.logo ? `/api/company-logo?v=${encodeURIComponent(smtp.logo)}` : '';
-	return { smtp, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, hasPassword, logoUrl };
+	return { smtp: settingsForBrowser(smtp), DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, hasPassword, logoUrl };
 }
 
 export const actions = {

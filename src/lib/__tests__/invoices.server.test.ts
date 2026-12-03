@@ -356,4 +356,27 @@ describe('deleteDraftInvoice', () => {
 		await expect(deleteDraftInvoice(fake.asPb(), id)).rejects.toThrow(/not a draft/);
 		expect(fake.records('invoices')).toHaveLength(1);
 	});
+
+	it.each(['email_sent', 'payment_recorded', 'status_changed'])('refuses a draft with a %s log entry', async (action) => {
+		const id = seedInvoice({ status: 'draft' });
+		fake.records('invoice_logs').push({ id: 'log000000000001', invoice: id, action, detail: '' });
+		await expect(deleteDraftInvoice(fake.asPb(), id)).rejects.toThrow(/has been sent, paid or had its status changed/);
+		expect(fake.records('invoices')).toHaveLength(1);
+	});
+
+	it('refuses a draft with a paid amount', async () => {
+		const id = seedInvoice({ status: 'draft', paid_amount: 50 });
+		await expect(deleteDraftInvoice(fake.asPb(), id)).rejects.toThrow(/has been sent, paid/);
+	});
+
+	it('still deletes a draft whose only history is creation, edits and notes', async () => {
+		const id = seedInvoice({ status: 'draft' });
+		fake.records('invoice_logs').push(
+			{ id: 'log000000000001', invoice: id, action: 'invoice_created', detail: '' },
+			{ id: 'log000000000002', invoice: id, action: 'edited', detail: '' },
+			{ id: 'log000000000003', invoice: id, action: 'note', detail: '' }
+		);
+		await deleteDraftInvoice(fake.asPb(), id);
+		expect(fake.records('invoices')).toHaveLength(0);
+	});
 });

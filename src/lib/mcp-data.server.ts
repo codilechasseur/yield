@@ -250,6 +250,23 @@ export async function listInvoices(pb: PocketBase, opts: ListInvoicesOptions, or
 	};
 }
 
+/**
+ * The email addresses on file for a client — its own and its contacts' —
+ * lowercased. `send_invoice` only mails these, so a prompt-injected assistant
+ * can't send invoices (or text slipped into the message) to an outside address.
+ */
+export async function emailsOnFile(pb: PocketBase, clientId: string): Promise<Set<string>> {
+	const [client, contacts] = await Promise.all([
+		pb.collection('clients').getOne<Client>(clientId, { fields: 'email' }),
+		pb.collection('contacts').getFullList<Contact>({
+			filter: pb.filter('client = {:id}', { id: clientId }),
+			fields: 'email'
+		})
+	]);
+	const emails = [client.email, ...contacts.map((c) => c.email)];
+	return new Set(emails.filter(Boolean).map((e) => e.trim().toLowerCase()));
+}
+
 /** Everything about one invoice: amounts, line items, contacts to email, recent activity. */
 export async function getInvoiceDetail(pb: PocketBase, ref: string, origin: string, today: string) {
 	const invoice = await resolveInvoice(pb, ref);

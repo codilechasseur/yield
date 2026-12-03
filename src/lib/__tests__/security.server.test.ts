@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import {
 	CROSS_SITE_FORM_PATHS,
+	UPLOADED_IMAGE_CSP,
 	allowFormActionSource,
 	corsPreflight,
 	cspSourceFor,
 	isForbiddenCrossSiteForm,
+	isJsonRequest,
+	isProtocolRelativePath,
+	rateLimitKey,
+	uploadedImageHeaders,
 	withCors
 } from '../security.server.js';
 
@@ -104,6 +109,13 @@ describe('corsPreflight', () => {
 // ── CSP helpers ──────────────────────────────────────────────────────────────
 
 describe('cspSourceFor', () => {
+	it('refuses hosts that would widen or split the policy', () => {
+		expect(cspSourceFor('https://*/cb')).toBeNull();
+		expect(cspSourceFor('https://a;b/cb')).toBeNull();
+		expect(cspSourceFor('https://a,b.example/cb')).toBeNull();
+		expect(cspSourceFor('https://[::1]:8443/cb')).toBe('https://[::1]:8443');
+	});
+
 	it('uses the origin for web redirect URIs', () => {
 		expect(cspSourceFor('https://claude.ai/api/mcp/auth_callback')).toBe('https://claude.ai');
 		expect(cspSourceFor('http://localhost:53682/callback?x=1')).toBe('http://localhost:53682');
@@ -140,5 +152,89 @@ describe('allowFormActionSource', () => {
 
 	it('matches the directive name case-insensitively and tolerates a trailing semicolon', () => {
 		expect(allowFormActionSource("FORM-ACTION 'self';", 'cursor:')).toBe("FORM-ACTION 'self' cursor:");
+	});
+});
+
+// ── isJsonRequest ────────────────────────────────────────────────────────────
+
+describe('isJsonRequest', () => {
+	it('accepts application/json, with parameters and in any case', () => {
+		expect(isJsonRequest(req('/api/clients', { type: 'application/json' }).request)).toBe(true);
+		expect(isJsonRequest(req('/api/clients', { type: 'Application/JSON; charset=utf-8' }).request)).toBe(true);
+	});
+
+	it('refuses a missing type and the types a cross-site page can send without a preflight', () => {
+		expect(isJsonRequest(req('/api/clients').request)).toBe(false);
+		for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
+			expect(isJsonRequest(req('/api/clients', { type }).request)).toBe(false);
+		}
+	});
+});
+
+// ── uploadedImageHeaders ─────────────────────────────────────────────────────
+
+describe('uploadedImageHeaders', () => {
+	it('sandboxes the file so an SVG opened directly cannot run script', () => {
+		const headers = uploadedImageHeaders('image/svg+xml', 'public, max-age=60');
+		expect(headers).toEqual({
+			'Content-Type': 'image/svg+xml',
+			'Content-Security-Policy': UPLOADED_IMAGE_CSP,
+			'X-Content-Type-Options': 'nosniff',
+			'Cache-Control': 'public, max-age=60'
+		});
+		expect(UPLOADED_IMAGE_CSP).toMatch(/\bsandbox\b/);
+		expect(UPLOADED_IMAGE_CSP).toMatch(/default-src 'none'/);
+		expect(UPLOADED_IMAGE_CSP).not.toMatch(/script-src/);
+	});
+
+	it('falls back to image/png when PocketBase sends no type', () => {
+		expect(uploadedImageHeaders(null, 'no-store')['Content-Type']).toBe('image/png');
+	});
+});
+
+// ── isProtocolRelativePath ───────────────────────────────────────────────────
+
+describe('isProtocolRelativePath', () => {
+	it('flags paths that start with //', () => {
+		expect(isProtocolRelativePath(new URL(APP + '//evil.example/login'))).toBe(true);
+	});
+
+	it('leaves ordinary paths alone', () => {
+		expect(isProtocolRelativePath(new URL(APP + '/invoices//x'))).toBe(false);
+		expect(isProtocolRelativePath(new URL(APP + '/'))).toBe(false);
+	});
+});
+
+// ── rateLimitKey ─────────────────────────────────────────────────────────────
+
+describe('rateLimitKey', () => {
+	const key = (address: string) => rateLimitKey(() => address);
+
+	it('uses an IPv4 address as is', () => {
+		expect(key('203.0.113.7')).toBe('203.0.113.7');
+	});
+
+	it('groups IPv6 addresses by /64', () => {
+		expect(key('2001:db8:1:2:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64');
+		expect(key('2001:0DB8:0001:0002::1')).toBe('2001:db8:1:2::/64');
+		expect(key('2001:db8::1')).toBe('2001:db8:0:0::/64');
+		expect(key('::1')).toBe('0:0:0:0::/64');
+		expect(key('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+	});
+
+	it('reduces IPv4-mapped IPv6 to IPv4', () => {
+		expect(key('::ffff:203.0.113.7')).toBe('203.0.113.7');
+	});
+
+	it("shares 'unknown' when the address can't be determined", () => {
+		expect(
+			rateLimitKey(() => {
+				throw new Error('Address header was specified with ADDRESS_HEADER=x-forwarded-for but is absent from request');
+			})
+		).toBe('unknown');
+	});
+
+	it('passes through values that are not IP addresses', () => {
+		expect(key('unix-socket')).toBe('unix-socket');
 	});
 });

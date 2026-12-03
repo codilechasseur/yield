@@ -27,6 +27,7 @@ import {
 	updateInvoice
 } from '$lib/invoices.server.js';
 import {
+	emailsOnFile,
 	currencyOf,
 	dateOnly,
 	getClientDetail,
@@ -466,13 +467,15 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 		{
 			title: 'Email invoice',
 			description:
-				"Email the invoice PDF to the given addresses using Yield's SMTP settings, log it, and move a draft to sent. Get addresses from get_invoice or get_client and confirm them and the invoice with the user before calling.",
+				"Email the invoice PDF using Yield's SMTP settings, log it, and move a draft to sent. Recipients must be on file for the invoice's client (its email or a contact's, as get_invoice lists them); to use another address, the user adds it as a contact in Yield first. Confirm the recipients and the invoice with the user before calling.",
 			inputSchema: z.object({
 				invoice: invoiceRef,
-				to: z.array(z.email()).min(1).max(10).describe('Recipient email addresses'),
+				to: z.array(z.email()).min(1).max(10).describe("Recipient email addresses, from the client's email or contacts"),
 				message: z.string().max(5000).optional().describe('Optional personal message for the email body')
 			}),
-			annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+			// Not destructive in the data sense, but an email can't be taken back:
+			// flagging it makes clients ask before each send.
+			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
 		},
 		async ({ invoice, to, message }) =>
 			run('send_invoice', async () => {
@@ -483,6 +486,16 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 				}
 				const inv = await resolveInvoice(pb, invoice);
 				const recipients = [...new Set(to.map((e) => e.trim().toLowerCase()))];
+				const clientName = inv.expand?.client?.name ?? 'this client';
+				const onFile = await emailsOnFile(pb, inv.client);
+				const unknown = recipients.filter((r) => !onFile.has(r));
+				if (unknown.length) {
+					throw new InvoiceOpError(
+						`${unknown.join(', ')} ${unknown.length === 1 ? "isn't" : "aren't"} on file for ${clientName}. ` +
+							"Over an AI connection Yield only emails the client's own address and its contacts' addresses. " +
+							'Ask the user to add the address in Yield (as a contact of the client) first.'
+					);
+				}
 				let markedSent: boolean;
 				try {
 					({ markedSent } = await emailInvoice(pb, inv.id, recipients, inv.expand?.client?.name ?? '', message));
@@ -503,7 +516,7 @@ export function createYieldMcpServer({ origin, scopes, getPb = defaultGetPb }: Y
 		'delete_invoice',
 		{
 			title: 'Delete draft invoice',
-			description: "Permanently delete a draft invoice. Invoices that have been sent or paid can't be deleted with this tool.",
+			description: "Permanently delete a draft invoice that was never sent. Invoices that have been sent, paid or given another status (even if set back to draft) can't be deleted with this tool.",
 			inputSchema: z.object({ invoice: invoiceRef }),
 			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
 		},

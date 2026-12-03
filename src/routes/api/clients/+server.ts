@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { Client } from '$lib/types.js';
 import { getPb } from '$lib/pb.server.js';
+import { isJsonRequest } from '$lib/security.server.js';
 
 export async function GET() {
 	const pb = await getPb();
@@ -16,6 +17,10 @@ export async function GET() {
 
 export async function POST({ request }) {
 	const pb = await getPb();
+
+	if (!isJsonRequest(request)) {
+		return json({ error: 'Expected an application/json body' }, { status: 415 });
+	}
 
 	let body: { name?: string; email?: string };
 	try {

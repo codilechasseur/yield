@@ -132,7 +132,7 @@ Yield has a built-in [Model Context Protocol](https://modelcontextprotocol.io) s
 - **Claude Code:** `claude mcp add --transport http yield https://your-yield-domain/mcp`, then run `/mcp` to sign in.
 - Other clients: any MCP client that supports Streamable HTTP with OAuth.
 
-Connecting opens a Yield page where you sign in with your app password and approve the app. Untick **Allow changes** for read-only access. The exact URL, with a copy button, is under **Settings → System → AI assistants**, which also lists connected apps and lets you disconnect them.
+Connecting opens a Yield page where you sign in with your app password and approve the app. Check that the **Sends you back to** address is the app you started from: any app can pick its own name. Access is read-only unless you tick **Allow changes**. Over this connection, invoices can only be emailed to addresses on file for the client (its email or its contacts'), so add a new recipient as a contact in Yield first. The exact URL, with a copy button, is under **Settings → System → AI assistants**, which also lists connected apps and lets you disconnect them.
 
 **What it can do**
 
@@ -142,7 +142,7 @@ Connecting opens a Yield page where you sign in with your app password and appro
 | Search invoices (overdue, unpaid, by client, text, dates) | Create draft invoices (defaults: today, net 30, your tax rate and notes, the client's hourly rate) |
 | Invoice details: items, totals, balance, contacts, activity | Edit invoices and line items |
 | Search clients; client details with balances | Mark sent / written off; record payments |
-| | Email an invoice PDF to chosen addresses |
+| | Email an invoice PDF to the client or its contacts |
 | | Delete draft invoices |
 
 New invoices are always created as drafts; nothing is emailed unless the assistant calls the send tool (Claude asks you to confirm first). Estimates and expenses aren't exposed yet.

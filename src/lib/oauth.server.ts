@@ -33,8 +33,12 @@ const LAST_USED_RESOLUTION_S = 5 * 60;
 
 /** Registration is open by design (RFC 7591), so bound how much it can grow. */
 export const MAX_OAUTH_CLIENTS = 200;
+/** A registered client with no grants this old is abandoned and may be removed to make room. */
+export const UNUSED_CLIENT_MAX_AGE_MS = 10 * 60 * 1000;
 const REGISTRATION_WINDOW_MS = 60 * 60 * 1000;
 const MAX_REGISTRATIONS_PER_WINDOW = 20;
+/** Most addresses the registration limiter tracks; the oldest are dropped first. */
+const MAX_REGISTRATION_KEYS = 10_000;
 
 const ACCESS_PREFIX = 'yat_';
 const REFRESH_PREFIX = 'yrt_';
@@ -52,7 +56,30 @@ const FORBIDDEN_REDIRECT_SCHEMES = new Set([
 	'vbscript:',
 	'about:',
 	'blob:',
-	'filesystem:'
+	'filesystem:',
+	// Windows protocol handlers abused to launch local tools from a link.
+	'ms-msdt:',
+	'search-ms:',
+	'search:',
+	'ms-officecmd:',
+	'ms-appinstaller:',
+	'ms-cxh:',
+	'ms-cxh-full:'
+]);
+/**
+ * A host as the URL parser leaves it: a DNS name (IDNs arrive as punycode) or
+ * an IP literal. The parser also lets through `*`, `;`, `,` and quotes, which
+ * no real app uses and which would be unsafe in the consent page's CSP.
+ */
+const PLAIN_HOST = /^(?:[a-z0-9-]+\.)*[a-z0-9-]+$|^\[[0-9a-f:.]+\]$/;
+/**
+ * Exact callback URLs of assistants Yield recognises. The consent page marks
+ * these (and loopback, used by desktop and command-line apps) as familiar, and
+ * warns about anything else.
+ */
+const KNOWN_REDIRECT_URIS = new Set([
+	'https://claude.ai/api/mcp/auth_callback',
+	'https://claude.com/api/mcp/auth_callback'
 ]);
 /** PocketBase record ids: 15 lowercase alphanumerics. */
 const RECORD_ID = /^[a-z0-9]{15}$/;
@@ -197,10 +224,34 @@ export function verifyPkce(verifier: string, challenge: string): boolean {
 export function isAllowedRedirectUri(value: string): boolean {
 	const url = parseUrl(value);
 	if (!url || url.hash || url.username || url.password) return false;
-	if (url.protocol === 'https:') return true;
+	if (url.protocol === 'https:') return PLAIN_HOST.test(url.hostname);
 	if (url.protocol === 'http:') return LOOPBACK_HOSTS.has(url.hostname);
 	if (FORBIDDEN_REDIRECT_SCHEMES.has(url.protocol)) return false;
 	return /^[a-z][a-z0-9+.-]*:$/.test(url.protocol);
+}
+
+/**
+ * Whether a redirect URI belongs to a client Yield recognises: a known
+ * assistant's exact callback, or a loopback address (an app on this device).
+ */
+export function isRecognisedRedirectUri(value: string): boolean {
+	if (KNOWN_REDIRECT_URIS.has(value)) return true;
+	const url = parseUrl(value);
+	return !!url && url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
+}
+
+/**
+ * A client's self-chosen name, made safe to show: control and invisible
+ * formatting characters (including bidi overrides such as U+202E, which can
+ * reorder the text around them) are removed and whitespace is collapsed.
+ */
+export function cleanClientName(value: unknown): string {
+	if (typeof value !== 'string') return '';
+	return value
+		.replace(/\s+/g, ' ')
+		.replace(/\p{C}/gu, '')
+		.trim()
+		.slice(0, 100);
 }
 
 /**
@@ -239,28 +290,37 @@ export function buildRedirectUrl(
 // ── Client registration ──────────────────────────────────────────────────────
 
 const registrationLog = new Map<string, number[]>();
+let registrationSweptAt = 0;
 
 /**
  * Sliding-window rate limit for dynamic client registration, keyed by client
  * IP. Returns false once a key has registered too many clients in the window.
+ * Stale keys are swept at most once a minute and the number of keys is
+ * capped, so a flood of distinct addresses can't make each call slow.
  */
 export function allowClientRegistration(key: string): boolean {
 	const now = Date.now();
-	for (const [k, times] of registrationLog) {
-		const recent = times.filter((t) => now - t < REGISTRATION_WINDOW_MS);
-		if (recent.length) registrationLog.set(k, recent);
-		else registrationLog.delete(k);
+	if (now - registrationSweptAt >= 60_000) {
+		registrationSweptAt = now;
+		for (const [k, times] of registrationLog) {
+			if (!times.some((t) => now - t < REGISTRATION_WINDOW_MS)) registrationLog.delete(k);
+		}
 	}
-	const times = registrationLog.get(key) ?? [];
+	const times = (registrationLog.get(key) ?? []).filter((t) => now - t < REGISTRATION_WINDOW_MS);
 	if (times.length >= MAX_REGISTRATIONS_PER_WINDOW) return false;
 	times.push(now);
+	registrationLog.delete(key); // re-insert so Map order tracks recent use
 	registrationLog.set(key, times);
+	while (registrationLog.size > MAX_REGISTRATION_KEYS) {
+		registrationLog.delete(registrationLog.keys().next().value!);
+	}
 	return true;
 }
 
 /** Forget the registration rate-limit history (tests). */
 export function resetClientRegistrationLimits(): void {
 	registrationLog.clear();
+	registrationSweptAt = 0;
 }
 
 export interface ClientRegistrationResponse {
@@ -274,6 +334,36 @@ export interface ClientRegistrationResponse {
 	scope: string;
 	client_secret?: string;
 	client_secret_expires_at?: number;
+}
+
+/**
+ * Deletes up to `count` abandoned clients: registered over
+ * {@link UNUSED_CLIENT_MAX_AGE_MS} ago, with no grant and no pending code
+ * (a registration nobody finished connecting). Oldest first. Without this,
+ * anyone could fill the client cap and block new connections for good.
+ * Returns whether `count` were removed.
+ */
+export async function removeUnusedClients(pb: PocketBase, count: number): Promise<boolean> {
+	const cutoff = new Date(Date.now() - UNUSED_CLIENT_MAX_AGE_MS);
+	const candidates = await pb.collection('oauth_clients').getList<{ id: string }>(1, Math.max(count, 1) + 20, {
+		filter: pb.filter('created < {:cutoff}', { cutoff }),
+		sort: 'created',
+		fields: 'id'
+	});
+	const pendingClients = new Set([...pendingCodes.values()].map((c) => c.clientId));
+	let removed = 0;
+	for (const { id } of candidates.items) {
+		if (removed >= count) break;
+		if (pendingClients.has(id)) continue;
+		const grants = await pb.collection('oauth_grants').getList(1, 1, {
+			filter: pb.filter('client = {:id}', { id }),
+			fields: 'id'
+		});
+		if (grants.totalItems > 0) continue;
+		await pb.collection('oauth_clients').delete(id);
+		removed++;
+	}
+	return removed >= count;
 }
 
 /**
@@ -317,13 +407,10 @@ export async function registerClient(pb: PocketBase, body: unknown): Promise<Cli
 		);
 	}
 
-	const name =
-		typeof meta.client_name === 'string' && meta.client_name.trim()
-			? meta.client_name.trim().slice(0, 100)
-			: 'Unnamed app';
+	const name = cleanClientName(meta.client_name) || 'Unnamed app';
 
 	const { totalItems } = await pb.collection('oauth_clients').getList(1, 1, { fields: 'id' });
-	if (totalItems >= MAX_OAUTH_CLIENTS) {
+	if (totalItems >= MAX_OAUTH_CLIENTS && !(await removeUnusedClients(pb, totalItems - MAX_OAUTH_CLIENTS + 1))) {
 		throw new OAuthFlowError('invalid_client_metadata', 'Too many apps are registered with this Yield instance.');
 	}
 

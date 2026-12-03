@@ -9,6 +9,9 @@ import {
 	loginRetryAfterMs,
 	recordLoginFailure,
 	clearLoginFailures,
+	beginLoginAttempt,
+	endLoginAttempt,
+	LOGIN_BUSY_RETRY_MS,
 	MAX_LOGIN_FAILURES,
 	hashPassword,
 	verifyPassword,
@@ -262,6 +265,47 @@ describe('Login rate limiting', () => {
 		const k = key();
 		for (let i = 0; i < MAX_LOGIN_FAILURES; i++) recordLoginFailure(k);
 		clearLoginFailures(k);
+		expect(loginRetryAfterMs(k)).toBe(0);
+	});
+
+	it('beginLoginAttempt counts attempts still in flight against the limit', () => {
+		const k = key();
+		// Concurrent requests: none has failed yet, but only MAX may start.
+		for (let i = 0; i < MAX_LOGIN_FAILURES; i++) expect(beginLoginAttempt(k)).toBe(0);
+		expect(beginLoginAttempt(k)).toBe(LOGIN_BUSY_RETRY_MS);
+	});
+
+	it('beginLoginAttempt frees the slot when an attempt ends without a verdict', () => {
+		const k = key();
+		for (let i = 0; i < MAX_LOGIN_FAILURES; i++) beginLoginAttempt(k);
+		endLoginAttempt(k);
+		expect(beginLoginAttempt(k)).toBe(0);
+	});
+
+	it('beginLoginAttempt reports a lockout once the in-flight attempts fail', () => {
+		const k = key();
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+		for (let i = 0; i < MAX_LOGIN_FAILURES; i++) beginLoginAttempt(k);
+		for (let i = 0; i < MAX_LOGIN_FAILURES; i++) recordLoginFailure(k);
+		const wait = beginLoginAttempt(k);
+		expect(wait).toBeGreaterThan(LOGIN_BUSY_RETRY_MS);
+		expect(wait).toBe(loginRetryAfterMs(k));
+	});
+
+	it('beginLoginAttempt counts earlier failures too', () => {
+		const k = key();
+		for (let i = 0; i < MAX_LOGIN_FAILURES - 1; i++) {
+			beginLoginAttempt(k);
+			recordLoginFailure(k);
+		}
+		expect(beginLoginAttempt(k)).toBe(0);
+		expect(beginLoginAttempt(k)).toBe(LOGIN_BUSY_RETRY_MS);
+	});
+
+	it('endLoginAttempt ignores keys with nothing in flight', () => {
+		const k = key();
+		endLoginAttempt(k);
+		recordLoginFailure(k);
 		expect(loginRetryAfterMs(k)).toBe(0);
 	});
 });
