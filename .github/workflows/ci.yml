@@ -95,19 +95,23 @@ jobs:
         run: ./pb_bin/pocketbase superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir ./pb_data
 
       # Schema first, then migrations: the migrations reference collections
-      # that only exist once pb_schema.json is imported. pb_bin/ has no
-      # pb_migrations next to it, so the first start applies none.
+      # that only exist once pb_schema.json is imported. Without
+      # --migrationsDir, PocketBase uses <--dir>/../pb_migrations, which is the
+      # repo's own folder here, so point the first start at an empty one.
       - name: Start PocketBase (schema only)
         run: |
-          ./pb_bin/pocketbase serve --http=0.0.0.0:8090 --dir ./pb_data &
+          mkdir -p "$RUNNER_TEMP/no-migrations"
+          ./pb_bin/pocketbase serve --http=0.0.0.0:8090 --dir ./pb_data --migrationsDir "$RUNNER_TEMP/no-migrations" &
           echo $! > pb.pid
 
       - name: Wait for PocketBase health
         run: |
           for i in $(seq 1 30); do
-            curl -sf http://localhost:8090/api/health && break
+            curl -sf http://localhost:8090/api/health && exit 0
             sleep 1
           done
+          echo "PocketBase did not start" >&2
+          exit 1
 
       - name: Apply PocketBase schema
         run: node pb_setup.js
@@ -136,9 +140,11 @@ jobs:
       - name: Wait for app to be ready
         run: |
           for i in $(seq 1 30); do
-            curl -sf http://localhost:3000 && break
+            curl -sf -o /dev/null http://localhost:3000 && exit 0
             sleep 1
           done
+          echo "The app did not start" >&2
+          exit 1
 
       - name: Run Playwright E2E tests
         run: npm run test:e2e
