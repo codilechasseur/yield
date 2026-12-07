@@ -3,7 +3,7 @@
 # the binary used in local development.
 # ─────────────────────────────────────────────
 # Alpine 3.24 is supported until 2028-06 (3.20 went end-of-life 2026-04).
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG PB_VERSION=0.36.4
 ARG TARGETARCH=amd64
