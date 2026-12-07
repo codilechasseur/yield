@@ -51,6 +51,8 @@ jobs:
             build/
             node_modules/
             package.json
+          # SvelteKit compiles the /.well-known routes into a hidden folder.
+          include-hidden-files: true
           retention-days: 1
 
   # ─── Build one image digest per platform on its NATIVE runner ─────────────

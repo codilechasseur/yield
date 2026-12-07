@@ -50,6 +50,8 @@ jobs:
         with:
           name: build
           path: build/
+          # SvelteKit compiles the /.well-known routes into a hidden folder.
+          include-hidden-files: true
           retention-days: 1
 
   # ─── E2E tests (Playwright + PocketBase) ──────────────────────────────────
