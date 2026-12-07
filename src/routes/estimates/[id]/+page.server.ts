@@ -1,10 +1,10 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import type { Estimate, EstimateItem, Client, EstimateLog, Contact } from '$lib/types.js';
-import { sendEstimateEmail, getSmtpSettings, interpolateEmailTemplate, DEFAULT_ESTIMATE_EMAIL_SUBJECT, DEFAULT_ESTIMATE_EMAIL_BODY, subjectVars } from '$lib/mail.server.js';
-import { resolveRecipients } from '$lib/recipients.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '$lib/numbering.server.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Estimate, EstimateItem, Client, EstimateLog, Contact } from '#lib/types.js';
+import { sendEstimateEmail, getSmtpSettings, interpolateEmailTemplate, DEFAULT_ESTIMATE_EMAIL_SUBJECT, DEFAULT_ESTIMATE_EMAIL_BODY, subjectVars } from '#lib/mail.server.js';
+import { resolveRecipients } from '#lib/recipients.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '#lib/numbering.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load({ params }) {
 	const pb = await getPb();

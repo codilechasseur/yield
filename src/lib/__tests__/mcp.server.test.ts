@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
-vi.mock('$lib/mail.server.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/mail.server.js')>()),
+vi.mock('#lib/mail.server.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/mail.server.js')>()),
 	sendInvoiceEmail: vi.fn()
 }));
 
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import { sendInvoiceEmail } from '$lib/mail.server.js';
-import { getServerErrors } from '$lib/server-error-log.server.js';
+import { sendInvoiceEmail } from '#lib/mail.server.js';
+import { getServerErrors } from '#lib/server-error-log.server.js';
 import { SCOPE_READ, SCOPE_WRITE } from '../oauth.server.js';
 import { createYieldMcpServer } from '../mcp.server.js';
 import { FakePocketBase } from './fake-pb.js';

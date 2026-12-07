@@ -1,6 +1,6 @@
-import { calcSubtotal, calcTotal } from '$lib/pocketbase.js';
-import type { Client, Invoice, InvoiceItem, ChartPeriod, Estimate, EstimateItem } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
+import { calcSubtotal, calcTotal } from '#lib/pocketbase.js';
+import type { Client, Invoice, InvoiceItem, ChartPeriod, Estimate, EstimateItem } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
 
 interface ItemWithInvoice extends InvoiceItem {
 	expand?: { invoice?: Invoice };

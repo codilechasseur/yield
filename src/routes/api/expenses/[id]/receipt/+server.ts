@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import type { Expense } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Expense } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
 
 /**
  * Serves an expense's receipt. The receipt field is `protected` in PocketBase,

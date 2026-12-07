@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import type { Invoice, InvoiceItem, Client } from '$lib/types.js';
-import { getSmtpSettings, buildInvoiceHtml, buildLogoUrl } from '$lib/mail.server.js';
-import { getPreset } from '$lib/presets.js';
-import { getPb, pbUrl } from '$lib/pb.server.js';
-import { htmlToPdf } from '$lib/pdf.server.js';
+import type { Invoice, InvoiceItem, Client } from '#lib/types.js';
+import { getSmtpSettings, buildInvoiceHtml, buildLogoUrl } from '#lib/mail.server.js';
+import { getPreset } from '#lib/presets.js';
+import { getPb, pbUrl } from '#lib/pb.server.js';
+import { htmlToPdf } from '#lib/pdf.server.js';
 
 export async function GET({ params }) {
 	const pb = await getPb();

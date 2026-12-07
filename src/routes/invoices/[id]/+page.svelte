@@ -2,11 +2,11 @@
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { ArrowLeft, Download, Pencil, Trash2, MessageSquare, Mail, ArrowRight, FileText, Banknote, Send, ChevronDown } from 'lucide-svelte';
-	import { STATUS_COLORS } from '$lib/pocketbase.js';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import { renderRichText, renderMultilineText } from '$lib/rich-text.js';
+	import { STATUS_COLORS } from '#lib/pocketbase.js';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import { renderRichText, renderMultilineText } from '#lib/rich-text.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

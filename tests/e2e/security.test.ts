@@ -180,3 +180,24 @@ test.describe('Settings page data', () => {
 		}
 	});
 });
+
+test.describe('Expected errors', () => {
+	// SvelteKit 3 passes every error to handleError, including 404s. Those must
+	// keep their status and message and stay out of the debug error log; only
+	// real crashes belong there.
+	test('404s keep their message and are not logged as server errors', async ({ page, request }) => {
+		const cases = [
+			{ path: `/no-such-page-${Date.now()}`, message: 'Not Found' },
+			{ path: `/estimates/missing${Date.now()}/edit`, message: 'Estimate not found' }
+		];
+		for (const { path, message } of cases) {
+			const res = await page.goto(path);
+			expect(res?.status(), path).toBe(404);
+			await expect(page.getByText(message), path).toBeVisible();
+		}
+
+		const logged = await (await request.get('/api/debug/server-errors')).json();
+		const urls = logged.map((e: { url?: string }) => e.url);
+		for (const { path } of cases) expect(urls, path).not.toContain(path);
+	});
+});

@@ -1,8 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import type { Estimate, EstimateItem, Client } from '$lib/types.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { getPb } from '$lib/pb.server.js';
-import { changedFields, lineItemsChanged, describeChanges, FIELD_LABELS } from '$lib/changes.js';
+import type { Estimate, EstimateItem, Client } from '#lib/types.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { getPb } from '#lib/pb.server.js';
+import { changedFields, lineItemsChanged, describeChanges, FIELD_LABELS } from '#lib/changes.js';
 
 export async function load({ params }) {
 	const pb = await getPb();

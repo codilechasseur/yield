@@ -3,7 +3,7 @@
 	 * Invisible component that installs global error listeners when debug is
 	 * enabled. Add once to the root layout; it renders no markup.
 	 */
-	import { addDebugEntry, debugState } from '$lib/debug.svelte.js';
+	import { addDebugEntry, debugState } from '#lib/debug.svelte.js';
 
 	$effect(() => {
 		if (!debugState.enabled) return;

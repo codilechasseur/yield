@@ -3,9 +3,9 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import { Lock, Save, Server, FileUp, Bug, HardDrive, Download, Trash2, ArrowLeft, Check, Bot, Copy } from 'lucide-svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import { debugState, setDebugEnabled } from '$lib/debug.svelte.js';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import { debugState, setDebugEnabled } from '#lib/debug.svelte.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

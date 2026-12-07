@@ -1,4 +1,4 @@
-import { addDebugEntry } from '$lib/debug.svelte.js';
+import { addDebugEntry } from '#lib/debug.svelte.js';
 
 export type ToastType = 'success' | 'error';
 

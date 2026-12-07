@@ -8,8 +8,8 @@ import type PocketBase from 'pocketbase';
 import type { Invoice, InvoiceItem, Client, Estimate, EstimateItem, GstFilingFrequency, HomeOfficeConfig } from './types.js';
 import { getPreset } from './presets.js';
 import { renderRichText, renderMultilineText, escapeHtmlAttr, isRichText, sanitizeRichText, richTextToPlainText } from './rich-text.js';
-import { pbUrl } from '$lib/pb.server.js';
-import { htmlToPdf } from '$lib/pdf.server.js';
+import { pbUrl } from '#lib/pb.server.js';
+import { htmlToPdf } from '#lib/pdf.server.js';
 
 // ---------------------------------------------------------------------------
 // Types

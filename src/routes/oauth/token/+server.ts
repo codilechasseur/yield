@@ -4,9 +4,9 @@
 // is exempt from the cross-site form check in hooks.server.ts.
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getPb } from '$lib/pb.server.js';
-import { OAuthFlowError, exchangeToken, readClientCredentials } from '$lib/oauth.server.js';
-import { corsPreflight, withCors } from '$lib/security.server.js';
+import { getPb } from '#lib/pb.server.js';
+import { OAuthFlowError, exchangeToken, readClientCredentials } from '#lib/oauth.server.js';
+import { corsPreflight, withCors } from '#lib/security.server.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store', Pragma: 'no-cache' };
 

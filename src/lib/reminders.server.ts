@@ -8,7 +8,7 @@ import nodemailer from 'nodemailer';
 import { getSmtpSettings, fromAddress } from './mail.server.js';
 import { pushServerError } from './server-error-log.server.js';
 import type { Client, Invoice, InvoiceItem, InvoiceLog } from './types.js';
-import { getPb } from '$lib/pb.server.js';
+import { getPb } from '#lib/pb.server.js';
 import { generateRecurringExpenses } from './recurring.server.js';
 
 const SWEEP_INTERVAL_MS = 12 * 60 * 60 * 1000; // twice a day

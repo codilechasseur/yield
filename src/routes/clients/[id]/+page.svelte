@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { renderMultilineText } from '$lib/rich-text.js';
+	import { renderMultilineText } from '#lib/rich-text.js';
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { ArrowLeft, Mail, MapPin, Save, UserPlus, Phone, Briefcase, Pencil, Trash2, User } from 'lucide-svelte';
-	import { STATUS_COLORS, formatCurrency } from '$lib/pocketbase.js';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import type { Contact } from '$lib/types.js';
+	import { STATUS_COLORS, formatCurrency } from '#lib/pocketbase.js';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import type { Contact } from '#lib/types.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

@@ -1,8 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import type { Invoice, InvoiceItem, Client } from '$lib/types.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { getPb } from '$lib/pb.server.js';
-import { updateInvoice } from '$lib/invoices.server.js';
+import type { Invoice, InvoiceItem, Client } from '#lib/types.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { getPb } from '#lib/pb.server.js';
+import { updateInvoice } from '#lib/invoices.server.js';
 
 export async function load({ params }) {
 	const pb = await getPb();

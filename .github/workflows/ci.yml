@@ -3,24 +3,18 @@ name: CI
 permissions:
   contents: read
 
+# Runs on every push to dev and every PR, with no path filter: the dev ruleset
+# requires these checks, so they must report on every PR (Dependabot's Docker
+# and Actions PRs included) or auto-merge would wait forever.
 on:
+  push:
+    branches: [dev]
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'static/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'svelte.config.js'
-      - 'vite.config.ts'
-      - 'tsconfig.json'
-      - 'playwright.config.ts'
-      - 'pb_schema.json'
-      - 'pb_setup.js'
-      - '.github/workflows/ci.yml'
 
 concurrency:
-  group: ci-${{ github.head_ref }}
+  # head_ref is empty on push events; fall back to the ref so pushes to dev
+  # don't share (and cancel) one group.
+  group: ci-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -100,8 +94,13 @@ jobs:
       - name: Create PocketBase superuser
         run: ./pb_bin/pocketbase superuser upsert "$PB_ADMIN_EMAIL" "$PB_ADMIN_PASSWORD" --dir ./pb_data
 
-      - name: Start PocketBase
-        run: ./pb_bin/pocketbase serve --http=0.0.0.0:8090 --dir ./pb_data &
+      # Schema first, then migrations: the migrations reference collections
+      # that only exist once pb_schema.json is imported. pb_bin/ has no
+      # pb_migrations next to it, so the first start applies none.
+      - name: Start PocketBase (schema only)
+        run: |
+          ./pb_bin/pocketbase serve --http=0.0.0.0:8090 --dir ./pb_data &
+          echo $! > pb.pid
 
       - name: Wait for PocketBase health
         run: |
@@ -112,6 +111,18 @@ jobs:
 
       - name: Apply PocketBase schema
         run: node pb_setup.js
+
+      - name: Restart PocketBase with migrations
+        run: |
+          kill "$(cat pb.pid)"
+          while kill -0 "$(cat pb.pid)" 2>/dev/null; do sleep 0.2; done
+          ./pb_bin/pocketbase serve --http=0.0.0.0:8090 --dir ./pb_data --migrationsDir ./pb_migrations &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8090/api/health && exit 0
+            sleep 1
+          done
+          echo "PocketBase did not come back after applying migrations" >&2
+          exit 1
 
       - name: Download build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

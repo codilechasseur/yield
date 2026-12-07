@@ -5,14 +5,14 @@
 	import {
 		Landmark, Trash2, Plus, Receipt, Calculator, AlertTriangle, CalendarDays, Pencil, PiggyBank, Settings2, Globe, CalendarClock, Info, House
 	} from 'lucide-svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import Tip from '$lib/components/Tip.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import Tip from '#lib/components/Tip.svelte';
 	import PaymentForm, { type PaymentFormValues } from './PaymentForm.svelte';
-	import { PROVINCES, provinceLabel } from '$lib/income-tax.js';
-	import { GST_FREQUENCIES, incomeTaxDates, periodLabel } from '$lib/gst-periods.js';
-	import type { GstPeriodStatus } from '$lib/tax-summary.js';
-	import type { TaxPayment } from '$lib/types.js';
+	import { PROVINCES, provinceLabel } from '#lib/income-tax.js';
+	import { GST_FREQUENCIES, incomeTaxDates, periodLabel } from '#lib/gst-periods.js';
+	import type { GstPeriodStatus } from '#lib/tax-summary.js';
+	import type { TaxPayment } from '#lib/types.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

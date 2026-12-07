@@ -1,11 +1,11 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit';
-import { getPb } from '$lib/pb.server.js';
+import { getPb } from '#lib/pb.server.js';
 import {
 	hashPassword,
 	invalidatePasswordCache,
 	readPasswordHash
-} from '$lib/auth.server.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
+} from '#lib/auth.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
 
 // The auth hook only serves /setup while no password is stored; the action
 // re-checks against the database so a stale cache can't reopen it.

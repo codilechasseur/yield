@@ -56,7 +56,7 @@ export function businessUseFraction(percent: number | null | undefined): number 
 
 export interface ClaimContext {
 	/**
-	 * Business share of home costs for the year (see $lib/home-office.ts). When set, it replaces the
+	 * Business share of home costs for the year (see #lib/home-office.ts). When set, it replaces the
 	 * per-expense business-use % for 'home_office' expenses, which are entered at their full amount.
 	 */
 	homeShare?: number | null;

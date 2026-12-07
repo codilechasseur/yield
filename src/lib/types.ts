@@ -83,7 +83,7 @@ export interface InvoiceLog {
 	created: string;
 }
 
-/** Expense categories, keyed to CRA form T2125 lines — see EXPENSE_CATEGORIES in $lib/expenses.ts. */
+/** Expense categories, keyed to CRA form T2125 lines — see EXPENSE_CATEGORIES in #lib/expenses.ts. */
 export type ExpenseCategory =
 	| 'advertising'
 	| 'meals'
@@ -102,7 +102,7 @@ export type ExpenseCategory =
 	| 'home_office'
 	| 'other';
 
-/** Which T2125 Part 7 (business-use-of-home) line a home cost belongs on — see HOME_COST_TYPES in $lib/home-office.ts. */
+/** Which T2125 Part 7 (business-use-of-home) line a home cost belongs on — see HOME_COST_TYPES in #lib/home-office.ts. */
 export type HomeCostType =
 	| 'heat'
 	| 'electricity'

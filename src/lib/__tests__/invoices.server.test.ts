@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
-vi.mock('$lib/mail.server.js', () => ({ sendInvoiceEmail: vi.fn() }));
+vi.mock('#lib/mail.server.js', () => ({ sendInvoiceEmail: vi.fn() }));
 
-import { sendInvoiceEmail, type SmtpSettings } from '$lib/mail.server.js';
+import { sendInvoiceEmail, type SmtpSettings } from '#lib/mail.server.js';
 import {
 	InvoiceOpError,
 	TERMS_DAYS,

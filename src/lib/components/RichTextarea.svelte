@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Bold, Italic, Code2, List, ListOrdered, Minus } from 'lucide-svelte';
-	import { renderRichText, sanitizeRichText, plainTextToRichText } from '$lib/rich-text.js';
+	import { renderRichText, sanitizeRichText, plainTextToRichText } from '#lib/rich-text.js';
 
 	let {
 		value = $bindable(''),

@@ -1,11 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import type { Expense, ExpenseCategory, HomeCostType, RecurringExpense } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { isExpenseCategory, parseBusinessUse, summarizeExpenses } from '$lib/expenses.js';
-import { homeConfigForYear, homeOfficeShare, isHomeCostType } from '$lib/home-office.js';
-import { annualCost, isFrequency, nextOccurrence, toIsoDate } from '$lib/recurring.js';
+import type { Expense, ExpenseCategory, HomeCostType, RecurringExpense } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { isExpenseCategory, parseBusinessUse, summarizeExpenses } from '#lib/expenses.js';
+import { homeConfigForYear, homeOfficeShare, isHomeCostType } from '#lib/home-office.js';
+import { annualCost, isFrequency, nextOccurrence, toIsoDate } from '#lib/recurring.js';
 import {
 	generateForRecurringExpense,
 	generateRecurringExpenses,
@@ -13,7 +13,7 @@ import {
 	rescheduleRecurringExpense,
 	timingChanged,
 	todayIso
-} from '$lib/recurring.server.js';
+} from '#lib/recurring.server.js';
 
 const PER_PAGE = 20;
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;

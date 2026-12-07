@@ -163,8 +163,13 @@ test.describe('Client Contacts', () => {
 		// The contact email should appear as a recipient checkbox option
 		await expect(page.getByText('invoicereceiver@example.com')).toBeVisible({ timeout: 15000 });
 
-		// Unchecking every contact must not fall back to the client's email
-		await page.getByRole('checkbox', { name: /invoicereceiver@example\.com/ }).uncheck();
+		// Unchecking every contact must not fall back to the client's email.
+		// Earlier tests in this block left other contacts with emails on the
+		// client, and they start checked too, so clear the whole group.
+		const recipients = page.getByRole('group', { name: 'Recipients' }).getByRole('checkbox');
+		for (const box of await recipients.all()) {
+			if (await box.isChecked()) await box.uncheck();
+		}
 		await page.getByRole('button', { name: /^Send$/ }).click();
 		await expect(page.getByText(/No recipients specified/)).toBeVisible({ timeout: 15000 });
 	});

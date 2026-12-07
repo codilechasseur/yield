@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { getPb } from '$lib/pb.server.js';
+import { getPb } from '#lib/pb.server.js';
 import {
 	SESSION_COOKIE,
 	sessionCookieOptions,
@@ -13,8 +13,8 @@ import {
 	loginRetryAfterMs,
 	recordLoginFailure,
 	clearLoginFailures
-} from '$lib/auth.server.js';
-import { rateLimitKey } from '$lib/security.server.js';
+} from '#lib/auth.server.js';
+import { rateLimitKey } from '#lib/security.server.js';
 
 // The auth hook only serves /login once a password exists, and sets
 // locals.authed from the session cookie.

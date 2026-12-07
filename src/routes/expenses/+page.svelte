@@ -5,14 +5,14 @@
 	import {
 		Wallet, Trash2, Plus, Receipt, Pencil, Repeat, Paperclip, Search, ChevronLeft, ChevronRight, CircleStop, ChartPie
 	} from 'lucide-svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import Tip from '$lib/components/Tip.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import Tip from '#lib/components/Tip.svelte';
 	import ExpenseForm, { type ExpenseFormValues } from './ExpenseForm.svelte';
-	import { EXPENSE_CATEGORIES, categoryInfo, deductibleAmount } from '$lib/expenses.js';
-	import { frequencyLabel } from '$lib/recurring.js';
-	import { homeCostLabel } from '$lib/home-office.js';
-	import type { Expense } from '$lib/types.js';
+	import { EXPENSE_CATEGORIES, categoryInfo, deductibleAmount } from '#lib/expenses.js';
+	import { frequencyLabel } from '#lib/recurring.js';
+	import { homeCostLabel } from '#lib/home-office.js';
+	import type { Expense } from '#lib/types.js';
 	import type { PageData, ActionData } from './$types.js';
 	import type { RecurringRow } from './+page.server.js';
 
@@ -106,7 +106,7 @@
 	);
 
 	function pageUrl(p: number) {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		params.set('page', String(p));
 		return `?${params}`;
 	}

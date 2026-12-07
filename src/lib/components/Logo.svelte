@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { getPreset } from '$lib/presets.js';
+	import { getPreset } from '#lib/presets.js';
 
 	let { class: klass = 'w-8 h-8' }: { class?: string } = $props();
 

@@ -1,6 +1,14 @@
-# Dependabot version updates. Security updates are enabled separately in the
-# repository settings and open PRs regardless of this schedule.
+# Dependabot: how dependency updates reach dev.
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+#
+# - Patch/minor updates arrive as one grouped PR per ecosystem a week.
+#   .github/workflows/dependabot-auto-merge.yml merges the npm and Actions ones
+#   once CI passes (the "dev: CI must pass" ruleset requires the CI checks).
+# - Security fixes for npm arrive as one grouped PR and auto-merge the same way,
+#   unless one of them is a major.
+# - Majors stay one PR per package and wait for a human, so one breaking
+#   upgrade doesn't hold up the rest. Docker base-image updates also wait,
+#   because CI doesn't build the images.
 
 version: 2
 updates:
@@ -8,6 +16,21 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope" # chore(deps): … / chore(deps-dev): …
+    labels: ["dependencies"]
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # svelte-check 4 only supports TypeScript 5 and 6.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # Workflow actions are pinned to commit SHAs (with the version in a comment);
   # this keeps the pins current. One grouped PR a week.
@@ -15,6 +38,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "ci"
+    labels: ["dependencies"]
     groups:
       actions:
         patterns: ["*"]
@@ -25,6 +51,12 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "build"
+    labels: ["dependencies"]
+    groups:
+      docker:
+        patterns: ["*"]
     ignore:
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]

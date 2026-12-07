@@ -1,10 +1,10 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { json, redirect, text } from '@sveltejs/kit';
-import { building, dev } from '$app/environment';
-import { pushServerError } from '$lib/server-error-log.server.js';
-import { startReminderScheduler } from '$lib/reminders.server.js';
+import { building, dev } from '$app/env';
+import { pushServerError } from '#lib/server-error-log.server.js';
+import { startReminderScheduler } from '#lib/reminders.server.js';
 import type PocketBase from 'pocketbase';
-import { env } from '$env/dynamic/private';
+import { APP_PASSWORD } from '$app/env/private';
 import {
 	SESSION_COOKIE,
 	validateSession,
@@ -12,14 +12,14 @@ import {
 	setCachedPasswordHash,
 	hashPassword,
 	readPasswordHash
-} from '$lib/auth.server.js';
-import { getPb, PbAdminNotConfiguredError } from '$lib/pb.server.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
+} from '#lib/auth.server.js';
+import { getPb, PbAdminNotConfiguredError } from '#lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
 import {
 	allowFormActionSource,
 	isForbiddenCrossSiteForm,
 	isProtocolRelativePath
-} from '$lib/security.server.js';
+} from '#lib/security.server.js';
 
 let envPasswordProvisioned = false;
 
@@ -29,7 +29,7 @@ let envPasswordProvisioned = false;
  * claimed through the setup page before the env password lands.
  */
 async function provisionEnvPassword(pb: PocketBase): Promise<string | null> {
-	const plain = env.APP_PASSWORD?.trim();
+	const plain = APP_PASSWORD?.trim();
 	if (!plain) return null;
 	const hash = await hashPassword(plain);
 	const existing = await getSmtpSettings(pb);
@@ -148,7 +148,7 @@ const authHandle: Handle = async ({ event, resolve }) => {
 };
 
 /**
- * SvelteKit's own CSRF origin check is disabled in svelte.config.js because it
+ * SvelteKit's own CSRF origin check is disabled in vite.config.ts because it
  * can't exempt the OAuth token endpoint; this applies the same rule (in
  * production builds, like SvelteKit) with that one exemption.
  */
@@ -182,14 +182,18 @@ export const handle: Handle = async (input) => {
 /**
  * Capture unhandled server errors into the ring buffer so the debug page
  * can surface them client-side.
+ *
+ * SvelteKit 3 calls this for every error, including expected ones (`error(404)`,
+ * unknown routes). Those keep their own status and message and aren't logged.
+ * For real crashes nothing is returned either, so the client gets SvelteKit's
+ * generic 500 "Internal Error": internal error text (PocketBase URLs, SQL,
+ * stack traces) stays in the server log and the authenticated debug page.
  */
-export const handleError: HandleServerError = ({ error, event }) => {
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	if (kind !== 'unknown') return;
 	const message =
 		error instanceof Error ? error.message : String(error ?? 'Unknown server error');
 	const stack = error instanceof Error ? error.stack : undefined;
 	pushServerError(message, stack, event.url?.pathname);
 	console.error('[yield:server-error]', message, stack ?? '');
-	// Return a generic message — internal error text (PocketBase URLs, SQL,
-	// stack traces) stays in the server log and the authenticated debug page.
-	return { message: 'Internal Error' };
 };

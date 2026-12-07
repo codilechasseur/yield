@@ -3,8 +3,8 @@
 // that /mcp's 401 challenge points to.
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { MCP_PATH, protectedResourceMetadata } from '$lib/oauth.server.js';
-import { corsPreflight, withCors } from '$lib/security.server.js';
+import { MCP_PATH, protectedResourceMetadata } from '#lib/oauth.server.js';
+import { corsPreflight, withCors } from '#lib/security.server.js';
 
 export const GET: RequestHandler = ({ params, url }) => {
 	if (params.path !== '' && `/${params.path}` !== MCP_PATH) error(404, 'Not found');

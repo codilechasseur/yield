@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
-import { calcSubtotal, calcTotal } from '$lib/pocketbase.js';
-import type { Client, Contact, Invoice, InvoiceItem } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
+import { calcSubtotal, calcTotal } from '#lib/pocketbase.js';
+import type { Client, Contact, Invoice, InvoiceItem } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load({ params }) {
 	const pb = await getPb();

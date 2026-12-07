@@ -1,5 +1,5 @@
 import PocketBase, { isTokenExpired, type AuthRecord } from 'pocketbase';
-import { env } from '$env/dynamic/private';
+import { PB_URL, PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD } from '$app/env/private';
 
 // Every PocketBase collection is locked to superusers (see the
 // lock_down_collection_rules migration), so the app authenticates as the
@@ -20,11 +20,11 @@ export class PbAdminNotConfiguredError extends Error {
 }
 
 export function pbUrl(): string {
-	return env.PB_URL || 'http://localhost:8090';
+	return PB_URL || 'http://localhost:8090';
 }
 
 export function isPbAdminConfigured(): boolean {
-	return Boolean(env.PB_ADMIN_EMAIL && env.PB_ADMIN_PASSWORD);
+	return Boolean(PB_ADMIN_EMAIL && PB_ADMIN_PASSWORD);
 }
 
 /** Forgets the cached superuser token so the next getPb() re-authenticates. */
@@ -33,8 +33,8 @@ export function resetPbAuth(): void {
 }
 
 async function authenticate(): Promise<{ token: string; record: AuthRecord }> {
-	const email = env.PB_ADMIN_EMAIL;
-	const password = env.PB_ADMIN_PASSWORD;
+	const email = PB_ADMIN_EMAIL;
+	const password = PB_ADMIN_PASSWORD;
 	if (!email || !password) throw new PbAdminNotConfiguredError();
 
 	const pb = new PocketBase(pbUrl());

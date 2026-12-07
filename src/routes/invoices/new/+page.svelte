@@ -3,13 +3,13 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import { ArrowLeft, Plus, Trash2, Settings2 } from 'lucide-svelte';
-	import DatePicker from '$lib/components/DatePicker.svelte';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import QuickAddClient from '$lib/components/QuickAddClient.svelte';
-	import RecentInvoices from '$lib/components/RecentInvoices.svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import { hasOnlyBlankItems } from '$lib/recent-invoices.js';
-	import type { RecentInvoice } from '$lib/types.js';
+	import DatePicker from '#lib/components/DatePicker.svelte';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import QuickAddClient from '#lib/components/QuickAddClient.svelte';
+	import RecentInvoices from '#lib/components/RecentInvoices.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import { hasOnlyBlankItems } from '#lib/recent-invoices.js';
+	import type { RecentInvoice } from '#lib/types.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

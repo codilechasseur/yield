@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import type { Invoice, InvoiceItem } from '$lib/types.js';
-import { RECENT_INVOICE_LIMIT, toRecentInvoice } from '$lib/recent-invoices.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Invoice, InvoiceItem } from '#lib/types.js';
+import { RECENT_INVOICE_LIMIT, toRecentInvoice } from '#lib/recent-invoices.js';
+import { getPb } from '#lib/pb.server.js';
 
 /**
  * Returns the client's most recent invoices with their line items and totals.

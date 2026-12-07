@@ -7,14 +7,14 @@
 import type PocketBase from 'pocketbase';
 import { McpServer, type CallToolResult } from '@modelcontextprotocol/server';
 import * as z from 'zod';
-import type { Client, InvoiceItem, PaymentTerms } from '$lib/types.js';
-import { getPb as defaultGetPb } from '$lib/pb.server.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { suggestNextNumber } from '$lib/numbering.server.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { describeChanges, type LineItemValues } from '$lib/changes.js';
-import { pushServerError } from '$lib/server-error-log.server.js';
-import { SCOPE_WRITE } from '$lib/oauth.server.js';
+import type { Client, InvoiceItem, PaymentTerms } from '#lib/types.js';
+import { getPb as defaultGetPb } from '#lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { suggestNextNumber } from '#lib/numbering.server.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { describeChanges, type LineItemValues } from '#lib/changes.js';
+import { pushServerError } from '#lib/server-error-log.server.js';
+import { SCOPE_WRITE } from '#lib/oauth.server.js';
 import {
 	InvoiceOpError,
 	createInvoice,
@@ -25,7 +25,7 @@ import {
 	setInvoiceStatus,
 	todayIso,
 	updateInvoice
-} from '$lib/invoices.server.js';
+} from '#lib/invoices.server.js';
 import {
 	emailsOnFile,
 	currencyOf,
@@ -38,7 +38,7 @@ import {
 	resolveClient,
 	resolveInvoice,
 	schedule
-} from '$lib/mcp-data.server.js';
+} from '#lib/mcp-data.server.js';
 
 // ── Shared input schemas ─────────────────────────────────────────────────────
 

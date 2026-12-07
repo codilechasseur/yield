@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { CopyPlus } from 'lucide-svelte';
-	import { STATUS_COLORS, formatCurrency } from '$lib/pocketbase.js';
-	import { richTextToPlainText } from '$lib/rich-text.js';
-	import type { RecentInvoice } from '$lib/types.js';
+	import { STATUS_COLORS, formatCurrency } from '#lib/pocketbase.js';
+	import { richTextToPlainText } from '#lib/rich-text.js';
+	import type { RecentInvoice } from '#lib/types.js';
 
 	interface Props {
 		clientId: string;

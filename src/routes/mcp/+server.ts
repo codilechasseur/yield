@@ -9,11 +9,11 @@ import {
 	requireBearerAuth
 } from '@modelcontextprotocol/server';
 import type { RequestHandler } from './$types';
-import { getPb } from '$lib/pb.server.js';
-import { SCOPE_READ, mcpResourceUrl, verifyAccessToken } from '$lib/oauth.server.js';
-import { createYieldMcpServer } from '$lib/mcp.server.js';
-import { corsPreflight, withCors } from '$lib/security.server.js';
-import { pushServerError } from '$lib/server-error-log.server.js';
+import { getPb } from '#lib/pb.server.js';
+import { SCOPE_READ, mcpResourceUrl, verifyAccessToken } from '#lib/oauth.server.js';
+import { createYieldMcpServer } from '#lib/mcp.server.js';
+import { corsPreflight, withCors } from '#lib/security.server.js';
+import { pushServerError } from '#lib/server-error-log.server.js';
 
 const handler = createMcpHandler(
 	({ authInfo, requestInfo }) =>

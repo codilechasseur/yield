@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { X, Zap } from 'lucide-svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import type { Invoice, Client } from '$lib/types.js';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import type { Invoice, Client } from '#lib/types.js';
 
 	interface Props {
 		/** Controlled open state set by the parent. */

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { LayoutDashboard, Users, FileText, ClipboardList, PlusCircle, Settings, BarChart2, Landmark, LogOut, Menu, X, Bug, Zap, Sun, Moon, Monitor, Server, Wallet } from 'lucide-svelte';
-	import { debugState } from '$lib/debug.svelte.js';
+	import { debugState } from '#lib/debug.svelte.js';
 	import { fly, fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import QuickAddItem from '$lib/components/QuickAddItem.svelte';
-	import Logo from '$lib/components/Logo.svelte';
+	import QuickAddItem from '#lib/components/QuickAddItem.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 
 	let { authEnabled = false, appName = 'Yield' }: { authEnabled?: boolean; appName?: string } = $props();
 
@@ -62,7 +62,7 @@
 	<!-- Nav links -->
 	<nav aria-label="Main" class="flex-1 px-2 py-4 space-y-0.5">
 		{#each links as link}
-			{@const active = link.exact ? $page.url.pathname === link.href : $page.url.pathname === link.href || ($page.url.pathname.startsWith(link.href) && link.href !== '/')}
+			{@const active = link.exact ? page.url.pathname === link.href : page.url.pathname === link.href || (page.url.pathname.startsWith(link.href) && link.href !== '/')}
 			<a
 				href={link.href}
 				aria-current={active ? 'page' : undefined}
@@ -79,7 +79,7 @@
 			</a>
 		{/each}
 		{#if debugState.enabled}
-			{@const active = $page.url.pathname === '/debug'}
+			{@const active = page.url.pathname === '/debug'}
 			<a
 				href="/debug"
 				aria-current={active ? 'page' : undefined}
@@ -226,7 +226,7 @@
 		<!-- Links -->
 		<nav aria-label="Main" class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
 			{#each links as link}
-				{@const active = link.exact ? $page.url.pathname === link.href : $page.url.pathname === link.href || ($page.url.pathname.startsWith(link.href) && link.href !== '/')}
+				{@const active = link.exact ? page.url.pathname === link.href : page.url.pathname === link.href || (page.url.pathname.startsWith(link.href) && link.href !== '/')}
 				<a
 					href={link.href}
 					onclick={close}
@@ -244,7 +244,7 @@
 				</a>
 			{/each}
 			{#if debugState.enabled}
-				{@const active = $page.url.pathname === '/debug'}
+				{@const active = page.url.pathname === '/debug'}
 				<a
 					href="/debug"
 					onclick={close}

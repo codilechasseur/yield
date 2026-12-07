@@ -4,9 +4,9 @@
  * Money is reported in each client's currency, rounded to cents.
  */
 import type PocketBase from 'pocketbase';
-import type { Client, Contact, Invoice, InvoiceItem, InvoiceLog, InvoiceStatus, PaymentTerms } from '$lib/types.js';
-import { isRichText, richTextToPlainText } from '$lib/rich-text.js';
-import { InvoiceOpError, dueDateForTerms, invoiceAmounts, isPastDue, money } from '$lib/invoices.server.js';
+import type { Client, Contact, Invoice, InvoiceItem, InvoiceLog, InvoiceStatus, PaymentTerms } from '#lib/types.js';
+import { isRichText, richTextToPlainText } from '#lib/rich-text.js';
+import { InvoiceOpError, dueDateForTerms, invoiceAmounts, isPastDue, money } from '#lib/invoices.server.js';
 
 export const MCP_PAGE_SIZE = 20;
 const RECORD_ID = /^[a-z0-9]{15}$/;

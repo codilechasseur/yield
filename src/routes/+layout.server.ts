@@ -1,5 +1,5 @@
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { getPb } from '$lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load({ locals }) {
 	const pb = await getPb();

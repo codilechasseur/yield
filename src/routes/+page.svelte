@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { DollarSign, AlertCircle, CheckCircle, TrendingUp, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-svelte';
 	import { goto } from '$app/navigation';
-	import { STATUS_COLORS, formatCurrency, sumChartPeriods } from '$lib/pocketbase.js';
+	import { STATUS_COLORS, formatCurrency, sumChartPeriods } from '#lib/pocketbase.js';
 	import type { PageData } from './$types.js';
 
 	let { data }: { data: PageData } = $props();

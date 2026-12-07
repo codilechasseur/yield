@@ -1,9 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
-import type { Client } from '$lib/types.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '$lib/numbering.server.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Client } from '#lib/types.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '#lib/numbering.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load({ url }) {
 	const pb = await getPb();

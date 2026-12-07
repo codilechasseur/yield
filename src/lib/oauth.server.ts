@@ -13,7 +13,7 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import type PocketBase from 'pocketbase';
-import type { ConnectedApp, OAuthClient, OAuthGrant } from '$lib/types.js';
+import type { ConnectedApp, OAuthClient, OAuthGrant } from '#lib/types.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 

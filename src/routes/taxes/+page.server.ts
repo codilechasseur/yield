@@ -1,14 +1,14 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import type { Client, Expense, Invoice, InvoiceItem, TaxPayment } from '$lib/types.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { getPb } from '$lib/pb.server.js';
-import { generateRecurringExpenses, todayIso } from '$lib/recurring.server.js';
-import { buildTaxSummary, type InvoiceForTax } from '$lib/tax-summary.js';
-import { isGstFrequency, isPeriodKey } from '$lib/gst-periods.js';
-import { isProvince } from '$lib/income-tax.js';
-import { homeConfigForYear, parseHomeOfficeConfig } from '$lib/home-office.js';
-import type { HomeOfficeConfig } from '$lib/types.js';
+import type { Client, Expense, Invoice, InvoiceItem, TaxPayment } from '#lib/types.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { getPb } from '#lib/pb.server.js';
+import { generateRecurringExpenses, todayIso } from '#lib/recurring.server.js';
+import { buildTaxSummary, type InvoiceForTax } from '#lib/tax-summary.js';
+import { isGstFrequency, isPeriodKey } from '#lib/gst-periods.js';
+import { isProvince } from '#lib/income-tax.js';
+import { homeConfigForYear, parseHomeOfficeConfig } from '#lib/home-office.js';
+import type { HomeOfficeConfig } from '#lib/types.js';
 
 export async function load({ url }) {
 	const pb = await getPb();

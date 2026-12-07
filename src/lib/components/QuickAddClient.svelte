@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Plus, X } from 'lucide-svelte';
 	import { untrack } from 'svelte';
-	import type { Client } from '$lib/types.js';
+	import type { Client } from '#lib/types.js';
 
 	interface Props {
 		clients: Client[];

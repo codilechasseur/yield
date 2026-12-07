@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import type { Client } from '$lib/types.js';
+import type { Client } from '#lib/types.js';
 import { InvoiceOpError } from '../invoices.server.js';
 import {
 	emailsOnFile,

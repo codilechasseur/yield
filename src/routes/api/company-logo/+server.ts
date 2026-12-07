@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import { getSmtpSettings, buildLogoUrl } from '$lib/mail.server.js';
-import { getPb, pbUrl } from '$lib/pb.server.js';
-import { uploadedImageHeaders } from '$lib/security.server.js';
+import { getSmtpSettings, buildLogoUrl } from '#lib/mail.server.js';
+import { getPb, pbUrl } from '#lib/pb.server.js';
+import { uploadedImageHeaders } from '#lib/security.server.js';
 
 /**
  * Serves the uploaded company logo (invoice/estimate PDF header) by proxying

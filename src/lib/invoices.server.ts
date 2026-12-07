@@ -4,11 +4,11 @@
  * checks, status changes, activity log) as one recorded in the UI.
  */
 import type PocketBase from 'pocketbase';
-import type { Invoice, InvoiceItem, InvoiceLogAction, InvoiceStatus, PaymentTerms } from '$lib/types.js';
-import { calcSubtotal, calcTotal } from '$lib/pocketbase.js';
-import { sendInvoiceEmail, type SmtpSettings } from '$lib/mail.server.js';
-import { createWithAutoNumber, advanceCounter } from '$lib/numbering.server.js';
-import { changedFields, lineItemsChanged, describeChanges, FIELD_LABELS, type LineItemValues } from '$lib/changes.js';
+import type { Invoice, InvoiceItem, InvoiceLogAction, InvoiceStatus, PaymentTerms } from '#lib/types.js';
+import { calcSubtotal, calcTotal } from '#lib/pocketbase.js';
+import { sendInvoiceEmail, type SmtpSettings } from '#lib/mail.server.js';
+import { createWithAutoNumber, advanceCounter } from '#lib/numbering.server.js';
+import { changedFields, lineItemsChanged, describeChanges, FIELD_LABELS, type LineItemValues } from '#lib/changes.js';
 
 /** A failure the user can act on; its message is safe to show as-is. */
 export class InvoiceOpError extends Error {

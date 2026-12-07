@@ -4,7 +4,11 @@ import puppeteerActual from 'puppeteer';
 import PocketBase from 'pocketbase';
 
 // Provide mock env before importing the module under test
-vi.mock('$env/dynamic/private', () => ({ env: { PB_URL: 'http://pb.test:8090' } }));
+vi.mock('$app/env/private', () => ({
+	PB_URL: 'http://pb.test:8090',
+	PB_ADMIN_EMAIL: undefined,
+	PB_ADMIN_PASSWORD: undefined
+}));
 // Avoid loading real nodemailer/puppeteer transports in tests
 vi.mock('nodemailer', () => ({ default: { createTransport: vi.fn() } }));
 vi.mock('puppeteer', () => ({ default: { launch: vi.fn() } }));

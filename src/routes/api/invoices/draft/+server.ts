@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import type { Invoice, Client } from '$lib/types.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Invoice, Client } from '#lib/types.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 /**
  * Returns all draft invoices (status = "draft") with their client name expanded,

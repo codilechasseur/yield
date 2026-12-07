@@ -3,11 +3,11 @@
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import { ArrowLeft, Plus, Trash2 } from 'lucide-svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import DatePicker from '$lib/components/DatePicker.svelte';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import QuickAddClient from '$lib/components/QuickAddClient.svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import DatePicker from '#lib/components/DatePicker.svelte';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import QuickAddClient from '#lib/components/QuickAddClient.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

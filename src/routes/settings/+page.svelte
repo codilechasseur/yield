@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { Sun, Moon, Monitor, Check, Save, Palette, Building2, FileText, Hash, Coins, Mail, FileUp, Image, X, BellRing, Sparkles, Type, Code } from 'lucide-svelte';
-	import { PRESETS, FONTS, getPreset } from '$lib/presets.js';
-	import Tip from '$lib/components/Tip.svelte';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import { addToast } from '$lib/toasts.svelte.js';
+	import { PRESETS, FONTS, getPreset } from '#lib/presets.js';
+	import Tip from '#lib/components/Tip.svelte';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import { addToast } from '#lib/toasts.svelte.js';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -141,7 +141,7 @@
 			body: new URLSearchParams({ brand_preset: id })
 		})
 			// Refresh layout data so the logo mark and manifest metas follow.
-			.then(() => invalidateAll())
+			.then(() => refreshAll())
 			.catch(() => { /* ignore */ });
 	}
 

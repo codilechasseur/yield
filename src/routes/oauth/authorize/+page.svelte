@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { Check, ShieldAlert } from 'lucide-svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import Logo from '$lib/components/Logo.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();

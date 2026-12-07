@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import type { Client } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
-import { isJsonRequest } from '$lib/security.server.js';
+import type { Client } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
+import { isJsonRequest } from '#lib/security.server.js';
 
 export async function GET() {
 	const pb = await getPb();

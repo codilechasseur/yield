@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { Check, X, AlertCircle } from 'lucide-svelte';
-	import { toasts, removeToast } from '$lib/toasts.svelte.js';
+	import { toasts, removeToast } from '#lib/toasts.svelte.js';
 </script>
 
 <!--

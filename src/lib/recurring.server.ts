@@ -17,7 +17,7 @@ export interface GenerateResult {
 }
 
 export function todayIso(): string {
-	return new Date().toISOString().slice(0, 10);
+	return new Date(Date.now()).toISOString().slice(0, 10);
 }
 
 /** True when PocketBase rejected a create because of a unique index. */

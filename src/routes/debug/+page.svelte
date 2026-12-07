@@ -7,8 +7,8 @@
 		debugLog,
 		clearDebugLog,
 		addDebugEntry
-	} from '$lib/debug.svelte.js';
-	import type { DebugEntryType } from '$lib/debug.svelte.js';
+	} from '#lib/debug.svelte.js';
+	import type { DebugEntryType } from '#lib/debug.svelte.js';
 
 	// ── Filter ──────────────────────────────────────────────────────────
 	type Filter =  'all' | DebugEntryType;

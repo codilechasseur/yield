@@ -195,7 +195,7 @@ thead th {
 }
 
 /* ─── Rich text (line item descriptions) ──────────────────────────── */
-/* Restores list/emphasis styling that Tailwind's preflight removes. Output of $lib/rich-text.ts. */
+/* Restores list/emphasis styling that Tailwind's preflight removes. Output of #lib/rich-text.ts. */
 
 .rich-text ul,
 .rich-text ol {

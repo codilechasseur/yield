@@ -1,6 +1,6 @@
-import { calcSubtotal, calcTotal } from '$lib/pocketbase.js';
-import type { Invoice, InvoiceItem, Client } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
+import { calcSubtotal, calcTotal } from '#lib/pocketbase.js';
+import type { Invoice, InvoiceItem, Client } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
 
 const PER_PAGE = 25;
 

@@ -32,11 +32,13 @@ function isFormContentType(request: Request): boolean {
 /**
  * True for a form submission from another origin that must be refused.
  *
- * SvelteKit's built-in check (`csrf.checkOrigin`) can't exempt a single path,
- * so svelte.config.js turns it off and hooks.server.ts runs this instead. It
- * mirrors SvelteKit's rule exactly — a form-type body on an unsafe method
+ * SvelteKit's built-in check can't exempt a single path, so vite.config.ts
+ * turns it off (`csrf.trustedOrigins: ['*']`) and hooks.server.ts runs this
+ * instead. It mirrors SvelteKit 2's rule — a form-type body on an unsafe method
  * whose Origin header is missing or foreign — except for
- * {@link CROSS_SITE_FORM_PATHS}.
+ * {@link CROSS_SITE_FORM_PATHS}. SvelteKit 3 also refuses bodies with no
+ * Content-Type (or `text/ping`); Yield's cookie-authenticated endpoints all
+ * read a form or JSON body ({@link isJsonRequest}), so that gap isn't reachable.
  */
 export function isForbiddenCrossSiteForm(request: Request, url: URL): boolean {
 	if (!UNSAFE_METHODS.has(request.method)) return false;

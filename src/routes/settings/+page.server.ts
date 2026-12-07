@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import { getSmtpSettings, settingsForBrowser, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY } from '$lib/mail.server.js';
-import { PRESETS, FONTS } from '$lib/presets.js';
-import { getPb } from '$lib/pb.server.js';
+import { getSmtpSettings, settingsForBrowser, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY } from '#lib/mail.server.js';
+import { PRESETS, FONTS } from '#lib/presets.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load() {
 	const pb = await getPb();

@@ -3,17 +3,17 @@
 	// Must come after app.css: preset token blocks win the cascade by order.
 	import '../presets.css';
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
-	import { getPreset } from '$lib/presets.js';
-	import Nav from '$lib/components/Nav.svelte';
-	import Toaster from '$lib/components/Toaster.svelte';
-	import DebugCapture from '$lib/components/DebugCapture.svelte';
+	import { page } from '$app/state';
+	import { getPreset } from '#lib/presets.js';
+	import Nav from '#lib/components/Nav.svelte';
+	import Toaster from '#lib/components/Toaster.svelte';
+	import DebugCapture from '#lib/components/DebugCapture.svelte';
 	import type { LayoutData } from './$types.js';
 
 	let { children, data }: { children: any; data: LayoutData } = $props();
 
 	// Standalone pages without the app chrome: sign-in and the OAuth consent screen.
-	const isLogin = $derived($page.url.pathname === '/login' || $page.url.pathname.startsWith('/oauth/'));
+	const isLogin = $derived(page.url.pathname === '/login' || page.url.pathname.startsWith('/oauth/'));
 	const themeColor = $derived(getPreset(data.brandPreset).themeColor);
 
 	// Escape "</" so admin CSS can't close the style tag and inject markup.
@@ -68,7 +68,8 @@
 	</a>
 	<div class="min-h-screen flex" style="background-color: var(--color-background)">
 		<Nav authEnabled={data.authEnabled} appName={data.appName} />
-		<main id="main-content" class="full-width flex-1 min-w-0 md:ml-56 p-4 md:p-8 pt-18 md:pt-8 md:pb-8 overflow-x-clip" tabindex="-1">
+		<!-- md:pr-16 keeps full-width page headers clear of the fixed theme toggle (top-right, Nav.svelte). -->
+		<main id="main-content" class="full-width flex-1 min-w-0 md:ml-56 p-4 md:p-8 md:pr-16 pt-18 md:pt-8 md:pb-8 overflow-x-clip" tabindex="-1">
 			{@render children()}
 		</main>
 		<Toaster />		<DebugCapture />	</div>

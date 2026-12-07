@@ -1,5 +1,5 @@
 import type PocketBase from 'pocketbase';
-import type { SmtpSettings } from '$lib/mail.server.js';
+import type { SmtpSettings } from '#lib/mail.server.js';
 
 // Sequential numbering for invoices and estimates. Suggestions skip numbers
 // that are already taken (e.g. by a Harvest import), so the unique index on

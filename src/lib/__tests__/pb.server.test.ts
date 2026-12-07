@@ -2,7 +2,18 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { RecordService } from 'pocketbase';
 
 const mockEnv = vi.hoisted(() => ({}) as Record<string, string | undefined>);
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+// Getters so each test's changes to mockEnv reach pb.server's named imports.
+vi.mock('$app/env/private', () => ({
+	get PB_URL() {
+		return mockEnv.PB_URL;
+	},
+	get PB_ADMIN_EMAIL() {
+		return mockEnv.PB_ADMIN_EMAIL;
+	},
+	get PB_ADMIN_PASSWORD() {
+		return mockEnv.PB_ADMIN_PASSWORD;
+	}
+}));
 
 import {
 	getPb,

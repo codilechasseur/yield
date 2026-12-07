@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ClipboardList, Plus, ChevronLeft, ChevronRight, X } from 'lucide-svelte';
-	import { page as pageStore } from '$app/stores';
 	import { goto } from '$app/navigation';
-	import { STATUS_COLORS, formatCurrency } from '$lib/pocketbase.js';
+	import { STATUS_COLORS, formatCurrency } from '#lib/pocketbase.js';
 	import type { PageData } from './$types.js';
 
 	let { data }: { data: PageData } = $props();
@@ -23,7 +22,7 @@
 	}
 
 	function filterUrl(overrides: Record<string, string>) {
-		const params = new URLSearchParams($pageStore.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		for (const [k, v] of Object.entries(overrides)) {
 			if (v) params.set(k, v);
 			else params.delete(k);
@@ -33,7 +32,7 @@
 	}
 
 	function pageUrl(p: number) {
-		const params = new URLSearchParams($pageStore.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		params.set('page', String(p));
 		return `?${params}`;
 	}

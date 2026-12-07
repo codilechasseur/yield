@@ -3,9 +3,9 @@
 // so it's rate-limited per IP and capped in total.
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getPb } from '$lib/pb.server.js';
-import { OAuthFlowError, allowClientRegistration, registerClient } from '$lib/oauth.server.js';
-import { corsPreflight, rateLimitKey, withCors } from '$lib/security.server.js';
+import { getPb } from '#lib/pb.server.js';
+import { OAuthFlowError, allowClientRegistration, registerClient } from '#lib/oauth.server.js';
+import { corsPreflight, rateLimitKey, withCors } from '#lib/security.server.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 

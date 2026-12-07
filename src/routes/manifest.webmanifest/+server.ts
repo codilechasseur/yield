@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { getPreset } from '$lib/presets.js';
-import { getPb } from '$lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { getPreset } from '#lib/presets.js';
+import { getPb } from '#lib/pb.server.js';
 
 /**
  * Web app manifest, generated per-instance so a rebranded install (custom

@@ -1,10 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import type PocketBase from 'pocketbase';
-import { env } from '$env/dynamic/private';
-import type { InvoiceStatus, Backup, ConnectedApp } from '$lib/types.js';
-import { fromAddress, getSmtpSettings, settingsForBrowser } from '$lib/mail.server.js';
-import type { SmtpSettings } from '$lib/mail.server.js';
-import { advanceCounter } from '$lib/numbering.server.js';
+import type { InvoiceStatus, Backup, ConnectedApp } from '#lib/types.js';
+import { fromAddress, getSmtpSettings, settingsForBrowser } from '#lib/mail.server.js';
+import type { SmtpSettings } from '#lib/mail.server.js';
+import { advanceCounter } from '#lib/numbering.server.js';
 import {
 	SESSION_COOKIE,
 	sessionCookieOptions,
@@ -14,10 +13,10 @@ import {
 	invalidatePasswordCache,
 	readPasswordHash,
 	verifyPassword
-} from '$lib/auth.server.js';
-import { pushServerError } from '$lib/server-error-log.server.js';
-import { getPb, pbUrl } from '$lib/pb.server.js';
-import { listConnectedApps, mcpResourceUrl, revokeAllConnectedApps, revokeConnectedApp } from '$lib/oauth.server.js';
+} from '#lib/auth.server.js';
+import { pushServerError } from '#lib/server-error-log.server.js';
+import { getPb, pbUrl } from '#lib/pb.server.js';
+import { listConnectedApps, mcpResourceUrl, revokeAllConnectedApps, revokeConnectedApp } from '#lib/oauth.server.js';
 
 export async function load({ url }) {
 	const pb = await getPb();
@@ -221,7 +220,7 @@ export const actions = {
 		};
 
 		// ── Paginated fetch helper ────────────────────────────────────────────────
-		const harvestFetchAll = async <T>(endpoint: string): Promise<T[]> => {
+		async function harvestFetchAll<T>(endpoint: string): Promise<T[]> {
 			const items: T[] = [];
 			let page = 1;
 			while (true) {
@@ -241,7 +240,7 @@ export const actions = {
 				page++;
 			}
 			return items;
-		};
+		}
 
 		// ── Fetch from Harvest ────────────────────────────────────────────────────
 		let harvestClients: HarvestClient[];

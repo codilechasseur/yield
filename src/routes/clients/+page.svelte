@@ -2,10 +2,10 @@
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { Users, Plus, Trash2, Mail, MapPin, Archive, ArchiveRestore, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-svelte';
-	import { formatCurrency } from '$lib/pocketbase.js';
-	import { addToast } from '$lib/toasts.svelte.js';
-	import RichTextarea from '$lib/components/RichTextarea.svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
+	import { formatCurrency } from '#lib/pocketbase.js';
+	import { addToast } from '#lib/toasts.svelte.js';
+	import RichTextarea from '#lib/components/RichTextarea.svelte';
+	import FormAlert from '#lib/components/FormAlert.svelte';
 	import type { PageData, ActionData } from './$types.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -50,7 +50,7 @@
 	}
 
 	function pageUrl(p: number) {
-		const params = new URLSearchParams(page.url.searchParams);
+		const params = new URLSearchParams(page.url.search);
 		params.set('page', String(p));
 		return `?${params}`;
 	}

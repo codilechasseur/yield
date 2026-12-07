@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { TaxPaymentType } from '$lib/types.js';
+	import type { TaxPaymentType } from '#lib/types.js';
 
 	export interface PaymentFormValues {
 		id?: string;
@@ -14,9 +14,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import { gstPeriods, periodLabel } from '$lib/gst-periods.js';
-	import type { GstFilingFrequency } from '$lib/types.js';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import { gstPeriods, periodLabel } from '#lib/gst-periods.js';
+	import type { GstFilingFrequency } from '#lib/types.js';
 
 	interface Props {
 		values: PaymentFormValues;

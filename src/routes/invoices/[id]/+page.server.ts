@@ -1,9 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import type { Invoice, InvoiceItem, Client, InvoiceLog, Contact, InvoiceStatus } from '$lib/types.js';
-import { getSmtpSettings, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, interpolateEmailTemplate, subjectVars } from '$lib/mail.server.js';
-import { resolveRecipients } from '$lib/recipients.js';
-import { InvoiceOpError, emailInvoice, recordPayment, setInvoiceStatus } from '$lib/invoices.server.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Invoice, InvoiceItem, Client, InvoiceLog, Contact, InvoiceStatus } from '#lib/types.js';
+import { getSmtpSettings, DEFAULT_EMAIL_SUBJECT, DEFAULT_EMAIL_BODY, interpolateEmailTemplate, subjectVars } from '#lib/mail.server.js';
+import { resolveRecipients } from '#lib/recipients.js';
+import { InvoiceOpError, emailInvoice, recordPayment, setInvoiceStatus } from '#lib/invoices.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 export async function load({ params }) {
 	const pb = await getPb();

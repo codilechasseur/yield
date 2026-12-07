@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '$lib/numbering.server.js';
-import { pbErrorMessage } from '$lib/pocketbase.js';
-import { getPb } from '$lib/pb.server.js';
-import { isJsonRequest } from '$lib/security.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { suggestNextNumber, advanceCounter, createWithAutoNumber } from '#lib/numbering.server.js';
+import { pbErrorMessage } from '#lib/pocketbase.js';
+import { getPb } from '#lib/pb.server.js';
+import { isJsonRequest } from '#lib/security.server.js';
 
 interface QuickAddBody {
 	/** ID of an existing draft invoice to append the item to. */

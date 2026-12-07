@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import type { Client } from '$lib/types.js';
-import { getPb } from '$lib/pb.server.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import type { Client } from '#lib/types.js';
+import { getPb } from '#lib/pb.server.js';
 
 const PER_PAGE = 20;
 

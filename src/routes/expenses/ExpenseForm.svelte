@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { ExpenseCategory, HomeCostType, RecurrenceFrequency } from '$lib/types.js';
+	import type { ExpenseCategory, HomeCostType, RecurrenceFrequency } from '#lib/types.js';
 
 	/** Values shared by expenses and recurring schedules. */
 	export interface ExpenseFormValues {
@@ -24,11 +24,11 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { Paperclip, Repeat } from 'lucide-svelte';
-	import FormAlert from '$lib/components/FormAlert.svelte';
-	import Tip from '$lib/components/Tip.svelte';
-	import { EXPENSE_CATEGORIES, categoryInfo, claimableItc, deductibleAmount } from '$lib/expenses.js';
-	import { FREQUENCIES, toIsoDate } from '$lib/recurring.js';
-	import { HOME_COST_TYPES } from '$lib/home-office.js';
+	import FormAlert from '#lib/components/FormAlert.svelte';
+	import Tip from '#lib/components/Tip.svelte';
+	import { EXPENSE_CATEGORIES, categoryInfo, claimableItc, deductibleAmount } from '#lib/expenses.js';
+	import { FREQUENCIES, toIsoDate } from '#lib/recurring.js';
+	import { HOME_COST_TYPES } from '#lib/home-office.js';
 
 
 	interface Props {

@@ -1,6 +1,6 @@
-import type { Client, Invoice, InvoiceItem } from '$lib/types.js';
-import { getSmtpSettings } from '$lib/mail.server.js';
-import { getPb } from '$lib/pb.server.js';
+import type { Client, Invoice, InvoiceItem } from '#lib/types.js';
+import { getSmtpSettings } from '#lib/mail.server.js';
+import { getPb } from '#lib/pb.server.js';
 
 export interface MonthSummary {
 	month: number; // 1–12
